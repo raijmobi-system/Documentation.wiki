@@ -27,7 +27,8 @@ O RajiMobi oferece uma plataforma web que permite:
 * definição de valores de viagem e estornos automáticos em cancelamentos;
 * sistema de advertências e suspensões para garantir o comprometimento;
 * chat grupal restrito a usuários confirmados;
-* histórico completo de viagens.
+* histórico completo de viagens;
+* **mecanismo transversal de auditoria automatizada**, garantindo rastreabilidade completa e imutabilidade do histórico de transações de dados do sistema.
 
 ---
 
@@ -37,7 +38,7 @@ O sistema possui os seguintes objetivos:
 * reduzir custos de transporte;
 * melhorar a mobilidade dos usuários;
 * promover comunicação eficiente entre motoristas e passageiros;
-* fornecer uma plataforma moderna, segura e escalável baseada em microserviços.
+* fornecer uma plataforma moderna, segura, auditável e escalável baseada em microserviços.
 
 ---
 
@@ -85,6 +86,11 @@ Utiliza o sistema para buscar e solicitar vagas. Suas funcionalidades incluem:
 * Histórico de viagens (Agendadas, Concluídas, Canceladas).
 * Sistema de penalidades: Advertências visíveis no perfil e suspensões por desistências constantes.
 
+### 5.5 Segurança, Auditoria e Rastreabilidade
+* Interceptação e registro automático de operações críticas na base de dados (criação, modificação e exclusão de entidades).
+* Monitoramento de segurança com auditoria de inclusão de tokens de autenticação revogados em listas de restrição (*blacklist*).
+* Módulo administrativo especializado capaz de exibir visões isoladas do histórico de alterações de cada entidade de negócio.
+
 ---
 
 ## 6 Diagramas
@@ -113,31 +119,19 @@ Utiliza o sistema para buscar e solicitar vagas. Suas funcionalidades incluem:
 #### 6.4.4 - Pedir Carona
 [![](https://img.plantuml.biz/plantuml/svg/XLF1Rjim3BthAuXUcXoAPiDE0LgqYRNMm9eOZj4T2yPY2mAEvKbAsdxF3ZljA_9ZesK7iK_pnPBv-FZuID_vW2xiTvN2CbW76NgFRyJEgaO2N7A3TO2BxyxMWMfp0UWXNiRn-oo51mpqZfyHqf_7eALr11jo1ou99ZaRyjE8RWFAOC0jUkfnoIA6aeLIPr5mTTjLXxaGLLIohH5ATEsBmDjAYWM40xwXwe2IqOkHd6ozAU0Q6xvsv4K81Y7mwWGGRAmzXzm6OWH7l_Ri-VZd-DkgrYAM5EhqHgHa98jMZFwXbmNW0Rd2RKKldZ28K_dw2V8qqV3pKUSQsC0DE6dyXSsPJdeKagj1TP9Pr5qR7WpxnjR7lmTYhmmDqnHM0PuZwlOcgYKVo7JL5SWpKfckDZelG9Z5QgeGSYqVdk-BTBs2YQn2s7iHU9dfLPAk7YwdaM9OiBsFjIvj_Sfk9rDmZD4eCArnqTw87qi-YnfDvjHoWiRwbY7l662owMHzdNsPAgfaFxf-qzhlNsNQ97lf_yUgdUoE8QXuno93Jfsr9_9livcGrsPeRnpoUJK6coVI6YjkmMDHPASra_XWJ-UWFtXBKFRkzCPOQCYmiUfEYibVzmy0)](https://editor.plantuml.com/uml/XLF1Rjim3BthAuXUcXoAPiDE0LgqYRNMm9eOZj4T2yPY2mAEvKbAsdxF3ZljA_9ZesK7iK_pnPBv-FZuID_vW2xiTvN2CbW76NgFRyJEgaO2N7A3TO2BxyxMWMfp0UWXNiRn-oo51mpqZfyHqf_7eALr11jo1ou99ZaRyjE8RWFAOC0jUkfnoIA6aeLIPr5mTTjLXxaGLLIohH5ATEsBmDjAYWM40xwXwe2IqOkHd6ozAU0Q6xvsv4K81Y7mwWGGRAmzXzm6OWH7l_Ri-VZd-DkgrYAM5EhqHgHa98jMZFwXbmNW0Rd2RKKldZ28K_dw2V8qqV3pKUSQsC0DE6dyXSsPJdeKagj1TP9Pr5qR7WpxnjR7lmTYhmmDqnHM0PuZwlOcgYKVo7JL5SWpKfckDZelG9Z5QgeGSYqVdk-BTBs2YQn2s7iHU9dfLPAk7YwdaM9OiBsFjIvj_Sfk9rDmZD4eCArnqTw87qi-YnfDvjHoWiRwbY7l662owMHzdNsPAgfaFxf-qzhlNsNQ97lf_yUgdUoE8QXuno93Jfsr9_9livcGrsPeRnpoUJK6coVI6YjkmMDHPASra_XWJ-UWFtXBKFRkzCPOQCYmiUfEYibVzmy0)
 
-### 6.4.5 - Confirmar carona(passageiro)
-
+#### 6.4.5 - Confirmar carona(passageiro)
 [![](https://img.plantuml.biz/plantuml/svg/ZPDBRjim48RtFCKW6zk03GLT6aWHss9g0qqiI6gx3CRYr20WYmf9ENsWf-cY1-WHVB6ENewLTj6D87B-cVduStZhF5fV7NA1cJSM8dGEzwIj4IK7TAPBB3nStLbJU2hK5Q23PZ6CBw8Dl4DFp_YraNJ_Gz7AM8A4x55d1EDOAtAJHbq7X4AFEtJKwS9b4mgNGhn0mUnjsntcd5HyrlQ0a27lO4277TgdYaGhO6K7mTfeaQxM462f0qkE2T1hKxZWkrO_Wgmj97evPpO4SuYD9urWwQdIJfz-dNuQKHkbEPzQwaR96U6IzObyBrSfiAU-SbEmVC97hQPD0NAUrACZz6nWlBs7M2Oo_hX8Dzi7-BIMiGIju0Pg9C7LPXSOn5TJ82XKnl4NkZE8OVSFKRX8vQ1k8diQhZnQRH_kDl6z34TJg4hscu7GSwGmp-F9gwPdUpaRS_qDk-EF66Tl6OQWeFtfTwRDd1UENUHHgg_iY7jiCDkBWTBgeXw1_D-ucr0sd7X4dUCkfywacxzsPg-D_2_achH5AdgathZ1ZFGknwsvvsfya77IUlZc-deY50qdu6LkBeQJYvI6dOTrcaRzH7ByOfJd8B_e7VNtmvITNzcviRZb9yUFymy0)](https://editor.plantuml.com/uml/ZPDBRjim48RtFCKW6zk03GLT6aWHss9g0qqiI6gx3CRYr20WYmf9ENsWf-cY1-WHVB6ENewLTj6D87B-cVduStZhF5fV7NA1cJSM8dGEzwIj4IK7TAPBB3nStLbJU2hK5Q23PZ6CBw8Dl4DFp_YraNJ_Gz7AM8A4x55d1EDOAtAJHbq7X4AFEtJKwS9b4mgNGhn0mUnjsntcd5HyrlQ0a27lO4277TgdYaGhO6K7mTfeaQxM462f0qkE2T1hKxZWkrO_Wgmj97evPpO4SuYD9urWwQdIJfz-dNuQKHkbEPzQwaR96U6IzObyBrSfiAU-SbEmVC97hQPD0NAUrACZz6nWlBs7M2Oo_hX8Dzi7-BIMiGIju0Pg9C7LPXSOn5TJ82XKnl4NkZE8OVSFKRX8vQ1k8diQhZnQRH_kDl6z34TJg4hscu7GSwGmp-F9gwPdUpaRS_qDk-EF66Tl6OQWeFtfTwRDd1UENUHHgg_iY7jiCDkBWTBgeXw1_D-ucr0sd7X4dUCkfywacxzsPg-D_2_achH5AdgathZ1ZFGknwsvvsfya77IUlZc-deY50qdu6LkBeQJYvI6dOTrcaRzH7ByOfJd8B_e7VNtmvITNzcviRZb9yUFymy0)
 
-
-
-### 6.4.5 - Sair da vaga de  carona(passageiro)
-
+#### 6.4.6 - Sair da vaga de carona(passageiro)
 [![](https://img.plantuml.biz/plantuml/svg/RPFDRjf04CVl-nIZN9AeYK1HJqYj0dXfa0WWsssFQEATH2EPNRgxfcghFaqFFUKfUB6EFr0mgkM3xVdOt_pdx_iGqSTgMoeielEmnX3mXTWxjPC05xn36-5YvfsDPCq5O83cfHyVh-Vm2IDznnzDIlVSJvewJv2HttD1S9MoeN3TPDS1PJ3Y4mRgyf994qecIhr1mUt7zdGOGUPAwHmH2hG5bRWb6nqC8E3XrI38lSSNL6swr7L8KfdeXSur37370qz1W32ois7mYyrlTSoJaWPa1AcBn0YUlbKS-F3tyCUfMY-MEchXcqofI2OrcVIVvY3InYhSD7KK8fbD88pr1vbymmPcwUeHKftfzCiudw-MyFL1fneayW4Q5EbsUu91iY5RJsPSgEVhs5N_zC_hP2pJdVRDT0uSDePA4Wpf7dr5DnsWl5vEnykfNYnqSdbsvjJPP_RRliWoV1bbaSS6ibpoBEuXZz9hjPpDqyUw5yZrNxPveXiet2EN-5HIAusWd7zvTovVq_HS606fVBjmKOR3pjd3wvuuWAtHnGAenBr7fNfkECgQLGM5uE0gQwUw6mx5JNV3zzVAK7_RRnuvyQDGx9o0m4EUhu-sa_Y9UqSmZXMM_1E1QysUKNw4efFO6WVOkLVT2wtybVy0)](https://editor.plantuml.com/uml/RPFDRjf04CVl-nIZN9AeYK1HJqYj0dXfa0WWsssFQEATH2EPNRgxfcghFaqFFUKfUB6EFr0mgkM3xVdOt_pdx_iGqSTgMoeielEmnX3mXTWxjPC05xn36-5YvfsDPCq5O83cfHyVh-Vm2IDznnzDIlVSJvewJv2HttD1S9MoeN3TPDS1PJ3Y4mRgyf994qecIhr1mUt7zdGOGUPAwHmH2hG5bRWb6nqC8E3XrI38lSSNL6swr7L8KfdeXSur37370qz1W32ois7mYyrlTSoJaWPa1AcBn0YUlbKS-F3tyCUfMY-MEchXcqofI2OrcVIVvY3InYhSD7KK8fbD88pr1vbymmPcwUeHKftfzCiudw-MyFL1fneayW4Q5EbsUu91iY5RJsPSgEVhs5N_zC_hP2pJdVRDT0uSDePA4Wpf7dr5DnsWl5vEnykfNYnqSdbsvjJPP_RRliWoV1bbaSS6ibpoBEuXZz9hjPpDqyUw5yZrNxPveXiet2EN-5HIAusWd7zvTovVq_HS606fVBjmKOR3pjd3wvuuWAtHnGAenBr7fNfkECgQLGM5uE0gQwUw6mx5JNV3zzVAK7_RRnuvyQDGx9o0m4EUhu-sa_Y9UqSmZXMM_1E1QysUKNw4efFO6WVOkLVT2wtybVy0)
 
-### 6.4.6 - Sair da vaga de  carona(passageiro)
-[![](https://img.plantuml.biz/plantuml/svg/RPFDRjf04CVl-nIZN9AeYK1HJqYj0dXfa0WWsssFQEATH2EPNRgxfcghFaqFFUKfUB6EFr0mgkM3xVdOt_pdx_iGqSTgMoeielEmnX3mXTWxjPC05xn36-5YvfsDPCq5O83cfHyVh-Vm2IDznnzDIlVSJvewJv2HttD1S9MoeN3TPDS1PJ3Y4mRgyf994qecIhr1mUt7zdGOGUPAwHmH2hG5bRWb6nqC8E3XrI38lSSNL6swr7L8KfdeXSur37370qz1W32ois7mYyrlTSoJaWPa1AcBn0YUlbKS-F3tyCUfMY-MEchXcqofI2OrcVIVvY3InYhSD7KK8fbD88pr1vbymmPcwUeHKftfzCiudw-MyFL1fneayW4Q5EbsUu91iY5RJsPSgEVhs5N_zC_hP2pJdVRDT0uSDePA4Wpf7dr5DnsWl5vEnykfNYnqSdbsvjJPP_RRliWoV1bbaSS6ibpoBEuXZz9hjPpDqyUw5yZrNxPveXiet2EN-5HIAusWd7zvTovVq_HS606fVBjmKOR3pjd3wvuuWAtHnGAenBr7fNfkECgQLGM5uE0gQwUw6mx5JNV3zzVAK7_RRnuvyQDGx9o0m4EUhu-sa_Y9UqSmZXMM_1E1QysUKNw4efFO6WVOkLVT2wtybVy0)](https://editor.plantuml.com/uml/RPFDRjf04CVl-nIZN9AeYK1HJqYj0dXfa0WWsssFQEATH2EPNRgxfcghFaqFFUKfUB6EFr0mgkM3xVdOt_pdx_iGqSTgMoeielEmnX3mXTWxjPC05xn36-5YvfsDPCq5O83cfHyVh-Vm2IDznnzDIlVSJvewJv2HttD1S9MoeN3TPDS1PJ3Y4mRgyf994qecIhr1mUt7zdGOGUPAwHmH2hG5bRWb6nqC8E3XrI38lSSNL6swr7L8KfdeXSur37370qz1W32ois7mYyrlTSoJaWPa1AcBn0YUlbKS-F3tyCUfMY-MEchXcqofI2OrcVIVvY3InYhSD7KK8fbD88pr1vbymmPcwUeHKftfzCiudw-MyFL1fneayW4Q5EbsUu91iY5RJsPSgEVhs5N_zC_hP2pJdVRDT0uSDePA4Wpf7dr5DnsWl5vEnykfNYnqSdbsvjJPP_RRliWoV1bbaSS6ibpoBEuXZz9hjPpDqyUw5yZrNxPveXiet2EN-5HIAusWd7zvTovVq_HS606fVBjmKOR3pjd3wvuuWAtHnGAenBr7fNfkECgQLGM5uE0gQwUw6mx5JNV3zzVAK7_RRnuvyQDGx9o0m4EUhu-sa_Y9UqSmZXMM_1E1QysUKNw4efFO6WVOkLVT2wtybVy0)
-
-
-### 6.4.7 - Enviar Mensagens(passageiro)
-
+#### 6.4.7 - Enviar Mensagens(passageiro)
 [![](https://img.plantuml.biz/plantuml/svg/XLJBZjCm5DtxAwwwePKwIe6kHW9D7vbf9Kgh96YMrMroPyOYiOFjb1aXleO5Wj_eZt7jjBHXGnU9Qvzp7-SUvyOwDAwfIe6vqmPw6xGM7qaQ3H6iDEz9XlG0BNooP4JDS9dB6fM3tgtHof4gmd7uqpsVR9PmXuw-uak07DTTqEm97QHazZAdWF8Rea27ExHqF9zFmz5yAeGl0wxUj_dW6kRoKJe40b9xYL2HyWrKe3JadbeWvCXO52s3gSSwcBnPfnb4MCl8OoEZTMMZR_wrbSNtgAAWXXKd1fD3FTUGQ4USpj2NHbfv-7dueOKNKUuPslOGaCoOJncVnX_YMGRIRWE8u3PPhs2sc6JRPCsh-qMSn20BU0T_ymjcNbsa91w7Gk21kCRwnYoMo5bB5f1NCF7P1V2lathvCOsJ39Z9cXBZLd6QJkvYw3Ui9ISQGXu6wOPW-Rb5DmXHkkbdMZr8Ko7KP2oxul1RvR9D5nwlO5tdaeKkho6keAd0ewZo8c4v16Ibk89gT_XLmHFkoR1-Z2gaPKDeyDExfrsgyy_aebKxHu_XKmHjGJVEy4iT-xxiyppHk9Ailz9EFiWSmroWy1lx2s_q9_P5vODpxMsSJg2JsgiJQSQriERzj9N_pUZrG5395WtQBnLwzVdMB1Kz-yPPqV_5ZWttVGeu7hrbzdWqvh2g40LrtNJsu8Nv4xArPZ_08iis9uFpURWaBCQpt17WFzrx8tWR5EqD4JUSZZy1Vm00)](https://editor.plantuml.com/uml/XLJBZjCm5DtxAwwwePKwIe6kHW9D7vbf9Kgh96YMrMroPyOYiOFjb1aXleO5Wj_eZt7jjBHXGnU9Qvzp7-SUvyOwDAwfIe6vqmPw6xGM7qaQ3H6iDEz9XlG0BNooP4JDS9dB6fM3tgtHof4gmd7uqpsVR9PmXuw-uak07DTTqEm97QHazZAdWF8Rea27ExHqF9zFmz5yAeGl0wxUj_dW6kRoKJe40b9xYL2HyWrKe3JadbeWvCXO52s3gSSwcBnPfnb4MCl8OoEZTMMZR_wrbSNtgAAWXXKd1fD3FTUGQ4USpj2NHbfv-7dueOKNKUuPslOGaCoOJncVnX_YMGRIRWE8u3PPhs2sc6JRPCsh-qMSn20BU0T_ymjcNbsa91w7Gk21kCRwnYoMo5bB5f1NCF7P1V2lathvCOsJ39Z9cXBZLd6QJkvYw3Ui9ISQGXu6wOPW-Rb5DmXHkkbdMZr8Ko7KP2oxul1RvR9D5nwlO5tdaeKkho6keAd0ewZo8c4v16Ibk89gT_XLmHFkoR1-Z2gaPKDeyDExfrsgyy_aebKxHu_XKmHjGJVEy4iT-xxiyppHk9Ailz9EFiWSmroWy1lx2s_q9_P5vODpxMsSJg2JsgiJQSQriERzj9N_pUZrG5395WtQBnLwzVdMB1Kz-yPPqV_5ZWttVGeu7hrbzdWqvh2g40LrtNJsu8Nv4xArPZ_08iis9uFpURWaBCQpt17WFzrx8tWR5EqD4JUSZZy1Vm00)
-
-
 
 ### 6.5 - Casos de uso
 [![](https://img.plantuml.biz/plantuml/svg/TLBBJiCm4BpxA_P6U-WleDA2n85ALH58IBsid4rOrV5MjbCa7b_3eUB0aI_8Zx5k2ureo26nTcPdnxCPnuGXDRKpZie4II1mzPYWu40siNXZpc0glkIg2TXkstS1MLi5q451O2N06WD2oHPtHx9SYDPhGE0QAwfDNB7Ff1gQI1OZmOi1VIPeLrMGnXTJSIfqaqS_a7FojCSb51JssCGfsRnbEvTKikUzbq8YN2G950rQ_S8SOzIX7EHGc8c-MQ-PMnVa3fTGxzSKqBTRXC4l1zeFQEgEoD0SiT7hULS-1uDHvwlKNSnMkkZn2ACH3EuvDkZu6SFIBoJXy2zXJXgv2WPDzWISeKyKyXvwEczH6mk43LQuz7ad_IAxBOOwE_XdJDUabyHvfvhM5yKJwfNVSARDoEUoLqPF7iViEoaUx_DZj0zS-WsrdxPnkW8p9b_eF_eD)](https://editor.plantuml.com/uml/TLBBJiCm4BpxA_P6U-WleDA2n85ALH58IBsid4rOrV5MjbCa7b_3eUB0aI_8Zx5k2ureo26nTcPdnxCPnuGXDRKpZie4II1mzPYWu40siNXZpc0glkIg2TXkstS1MLi5q451O2N06WD2oHPtHx9SYDPhGE0QAwfDNB7Ff1gQI1OZmOi1VIPeLrMGnXTJSIfqaqS_a7FojCSb51JssCGfsRnbEvTKikUzbq8YN2G950rQ_S8SOzIX7EHGc8c-MQ-PMnVa3fTGxzSKqBTRXC4l1zeFQEgEoD0SiT7hULS-1uDHvwlKNSnMkkZn2ACH3EuvDkZu6SFIBoJXy2zXJXgv2WPDzWISeKyKyXvwEczH6mk43LQuz7ad_IAxBOOwE_XdJDUabyHvfvhM5yKJwfNVSARDoEUoLqPF7iViEoaUx_DZj0zS-WsrdxPnkW8p9b_eF_eD)
 
-
-
+---
 
 ## 7 REQUISITOS FUNCIONAIS
 
@@ -157,6 +151,9 @@ Utiliza o sistema para buscar e solicitar vagas. Suas funcionalidades incluem:
 | **RF12** | Histórico completo de caronas (realizadas e programadas). | Desejável |
 | **RF13** | Penalização do motorista em cancelamentos tardios. | Desejável |
 | **RF14** | Sistema de avisos de má índole para desistências constantes. | Desejável |
+| **RF15** | Interceptar e registrar automaticamente em log eventos CRUD nas entidades monitoradas. | Obrigatório |
+| **RF16** | Registrar eventos de inclusão de tokens de autenticação inválidos na lista de revogação. | Obrigatório |
+| **RF17** | Disponibilizar consulta paginada e filtrada de logs de auditoria por entidade no painel administrativo. | Importante |
 
 ---
 
@@ -172,10 +169,12 @@ Utiliza o sistema para buscar e solicitar vagas. Suas funcionalidades incluem:
 
 ### 8.3 Desempenho
 * O sistema deve apresentar baixo tempo de resposta no carregamento de páginas e processamento de buscas.
+* O processo de gravação de logs em banco de dados deve adicionar latência mínima à transação de negócio original.
 
 ### 8.4 Segurança e Compatibilidade
 * Proteção de dados via autenticação OAuth 2.0.
 * Design Responsivo (Mobile, Tablet, Desktop).
+* **Imutabilidade e Restrição de Histórico:** Dados da tabela de eventos de auditoria são geridos exclusivamente pelo sistema, não possuindo interfaces de alteração ou exclusão de dados. O acesso à visualização dessas informações deve ser estritamente restrito a usuários administradores autorizados devido à presença de dados sensíveis em formato JSON.
 
 ---
 
@@ -190,6 +189,7 @@ Utiliza o sistema para buscar e solicitar vagas. Suas funcionalidades incluem:
 * **RN08:** Preço da corrida só pode ser alterado até a confirmação da mesma.
 * **RN09:** Ocultação da localização em tempo real do usuário (apenas pontos de origem/destino).
 * **RN10:** Agendamento limitado a no máximo 3 meses de antecedência.
+* **RN11:** **Consistência Transacional de Auditoria:** O evento de log (`CRUDEvent`) deve ser salvo obrigatoriamente dentro da mesma transação de banco de dados da operação original. Caso a operação falhe, o log não deve ser salvo; caso o log falhe, a operação original sofre *rollback*.
 
 ---
 
@@ -200,6 +200,29 @@ Utiliza o sistema para buscar e solicitar vagas. Suas funcionalidades incluem:
 * **Banco de Dados:** PostgreSQL.
 * **Infraestrutura:** Docker + Google Cloud Platform.
 
+### 10.1 Mecanismo Transversal de Auditoria e Logs
+O sistema conta com um barramento interno integrado ao backend para interceptar operações e garantir a reconstituição histórica do banco de dados:
+* **Middleware de Auditoria:** Intercepta o contexto HTTP (IP do cliente, URL acessada, identificador e dados do usuário autenticado) injetando-os nos sinais de auditoria.
+* **Backend de Logging:** Centraliza a gravação síncrona do modelo centralizado `CRUDEvent` no PostgreSQL.
+* **Modelos Proxy administrativos:** Camada de visualização filtrada por tipo de entidade alvo mapeada diretamente no painel administrativo do Django (*Django Admin*).
+
+### 10.2 Estrutura de Armazenamento do Log de Auditoria
+O núcleo do armazenamento é uma tabela central de eventos de auditoria, que contém os seguintes campos principais:
+
+| Campo | Descrição |
+|-------|-----------|
+| Identificador | Identificador único do evento |
+| Tipo de evento | Indica se foi uma criação, atualização ou exclusão |
+| ID do objeto | Chave primária do objeto afetado |
+| Representação textual | Descrição legível do objeto no momento do evento |
+| Representação JSON | Retrato completo do estado do objeto após a operação |
+| Campos alterados | Lista dos campos modificados e seus valores anteriores (apenas para atualizações) |
+| Tipo de conteúdo | Referência ao tipo de entidade auditada |
+| Usuário | Usuário autenticado que realizou a ação (ou nulo se anônimo) |
+| Identificador do usuário | Chave primária do usuário |
+| Data/hora | Timestamp preciso do evento (UTC) |
+| URL da requisição | Endpoint que originou a mudança |
+| Endereço IP | IP do cliente |
 ---
 
 ## 11 PROCESSO DE DESENVOLVIMENTO
@@ -211,8 +234,10 @@ Utiliza o sistema para buscar e solicitar vagas. Suas funcionalidades incluem:
 ## 12 PENDÊNCIAS E DEFINIÇÕES FUTURAS
 * Definir o mecanismo técnico de recorrência de caronas.
 * Refinar o fluxo de aceite e transações financeiras (se aplicável).
+* **Estratégia de Retenção de Logs:** Definir políticas de expurgo automático ou rotinas de arquivamento periódico da tabela de auditoria para conter o crescimento ilimitado no PostgreSQL.
+* **Otimização Assíncrona de Logs:** Avaliar cenários de alta carga para migrar o backend de logging síncrono para o ecossistema assíncrono utilizando o Kafka (já previsto na mensageria), mitigando impactos de latência em operações principais.
 
 ---
 
 ## 13 CONCLUSÃO
-O RajiMobi consolida tecnologias de ponta para resolver problemas de mobilidade urbana. Com uma arquitetura robusta e regras de negócio claras focadas na segurança e compromisso dos usuários, a plataforma está preparada para escala e evolução contínua.
+O RajiMobi consolida tecnologias de ponta para resolver problemas de mobilidade urbana. Com uma arquitetura robusta, forte rastro de auditoria para governança de dados e regras de negócio claras focadas na segurança e compromisso dos usuários, a plataforma está preparada para escala e evolução contínua.
