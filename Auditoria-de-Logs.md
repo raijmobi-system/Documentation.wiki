@@ -1,65 +1,99 @@
----
-
-**Documento de Planejamento de Implementação**  
-**Logs de Auditoria para Operações de Banco de Dados – Projeto `microsserviços`**  
-*Baseado em `django-easy-audit` – Auditoria Automática e Customizada por Microsserviço*
+# Documento de Sistema: Armazenamento de Logs de Auditoria e Histórico de Transações
 
 ---
 
-### 1. Contexto e Objetivo
+## 1. Introdução
 
-Os microsserviços do projeto necessitam de um sistema de auditoria confiável para rastrear operações relevantes sobre as bases de dados, incluindo:
-
-- Operações CRUD (criação, atualização e exclusão) de entidades de negócio — por exemplo, salas e mensagens;
-- Eventos de requisição HTTP (quando aplicável);
-- Eventos de autenticação (logins, logouts e falhas).
-
-A solução adotada utiliza o pacote `django-easy-audit`, que **audita automaticamente** as ações realizadas no Django, persistindo os registros em três modelos centrais:
-
-- **`CRUDEvent`**: registra **todas** as operações de criação, alteração e exclusão de qualquer objeto do projeto.
-- **`LoginEvent`**: registra logins, logouts e falhas de autenticação (útil para uma futura autenticação interna).
-- **`RequestEvent`**: registra detalhes de cada requisição HTTP (URL, método, endereço IP, usuário, etc.).
-
-Cada microsserviço pode possuir seu próprio banco de dados ou um esquema separado. Em cada um deles, as tabelas de auditoria residem no mesmo banco de dados do serviço. Para permitir consultas simples e segmentadas dos logs, foram criados **modelos proxy por módulo**, que filtram o `CRUDEvent` com base no tipo de objeto monitorado. Dessa forma, é possível visualizar no Django Admin, de forma isolada, os eventos de cada modelo de negócio, sem duplicar tabelas.
+Este documento descreve a estrutura dedicada ao armazenamento e gerenciamento de logs de auditoria e histórico de transações implementada no sistema. A solução baseia-se em um mecanismo que registra automaticamente eventos de criação, atualização e exclusão sobre as entidades monitoradas, garantindo rastreabilidade completa e imutabilidade dos registros históricos. O mecanismo atende a requisitos de conformidade, segurança e depuração, permitindo reconstituir qualquer alteração relevante ocorrida na base de dados.
 
 ---
 
-### 2. Funcionamento Automático da Auditoria
+## 2. Arquitetura de Auditoria
 
-Com a configuração adotada, **qualquer** operação de escrita nos modelos monitorizados — seja via Django ORM, Django REST Framework ou Admin — dispara os sinais `post_save`/`post_delete`, gerando automaticamente um registro em `CRUDEvent`. O middleware do `django-easy-audit` garante que, quando a operação ocorre no contexto de uma requisição HTTP, os campos `request_url`, `request_method`, `remote_ip` e `user` (se autenticado via `auth.User`) sejam preenchidos.
+A auditoria é implementada como uma camada transversal que intercepta operações de banco de dados e requisições HTTP, armazenando os eventos em tabelas específicas no mesmo banco de dados da aplicação. Os principais componentes são:
 
-Os modelos proxy (ex.: `ChatRoomAuditEvent`, `MessageAuditEvent`) **não criam novas tabelas** – eles herdam toda a estrutura e os dados da tabela `easyaudit_crudevent`. Sua utilidade reside em:
-
-- Exibir apenas os eventos relacionados a um modelo de negócio específico;
-- Adicionar colunas, filtros e ações personalizadas no Admin;
-- Facilitar a auditoria separada por contexto funcional.
-
-De forma análoga, podem ser criados proxies para `RequestEvent`, permitindo isolar, por exemplo, as requisições às APIs de um módulo daquelas feitas ao painel administrativo.
+- **Middleware de auditoria**: captura informações da requisição (usuário autenticado, IP, URL etc.) e as associa aos eventos de auditoria.
+- **Backend de Logging**: persiste cada evento como uma instância de um modelo de eventos (CRUDEvent), fornecido pelo componente de auditoria.
+- **Modelos de visualização especializados (proxy)**: permitem consultas filtradas por tipo de entidade auditada, facilitando a navegação no módulo administrativo.
+- **Configurações de auditoria**: definem quais modelos são rastreados e o comportamento do mecanismo.
 
 ---
 
-### 3. Estado Atual da Implementação nos Microsserviços
+## 3. Modelo de Dados da Auditoria
 
-#### 3.1 Modelos de Auditoria Registrados no Admin (`admin.py`)
+O núcleo do armazenamento é uma tabela central de eventos de auditoria, que contém os seguintes campos principais:
 
-Os modelos proxy referentes à auditoria (como `ChatRoomAuditEvent` e `MessageAuditEvent`, em um serviço de chat) estão registrados no Django Admin, com filtros por tipo de evento, data e outros campos herdados de `CRUDEvent`. Os modelos de negócio mantêm suas interfaces de administração habituais — incluindo inlines e contagens — sem qualquer lógica de auditoria explícita, uma vez que essa responsabilidade é integralmente delegada ao `django-easy-audit`.
+| Campo | Descrição |
+|-------|-----------|
+| Identificador | Identificador único do evento |
+| Tipo de evento | Indica se foi uma criação, atualização ou exclusão |
+| ID do objeto | Chave primária do objeto afetado |
+| Representação textual | Descrição legível do objeto no momento do evento |
+| Representação JSON | Retrato completo do estado do objeto após a operação |
+| Campos alterados | Lista dos campos modificados e seus valores anteriores (apenas para atualizações) |
+| Tipo de conteúdo | Referência ao tipo de entidade auditada |
+| Usuário | Usuário autenticado que realizou a ação (ou nulo se anônimo) |
+| Identificador do usuário | Chave primária do usuário |
+| Data/hora | Timestamp preciso do evento (UTC) |
+| URL da requisição | Endpoint que originou a mudança |
+| Endereço IP | IP do cliente |
 
-#### 3.2 Cobertura das Operações Auditadas
+### 3.1 Modelos de Visualização Especializados
 
-Atualmente, as operações abrangidas incluem:
+Para facilitar a consulta no módulo administrativo, são criados modelos **proxy** que filtram automaticamente os eventos por tipo de entidade alvo. Por exemplo:
 
-- Criação de instâncias dos modelos registrados;
-- Atualização de campos desses modelos;
-- Exclusão de instâncias.
+- **Auditoria da Entidade B** – exibe apenas eventos do modelo B.
+
+Esses proxies são registrados no admin com filtros e ordenação específicos, permitindo que os administradores visualizem separadamente o histórico de cada entidade de negócio.
+
+### 3.2 Auditoria de Tokens Revogados
+
+O sistema também audita a inclusão de tokens de autenticação em listas de revogação (blacklist). Toda vez que um token é invalidado (por exemplo, durante logout ou rotação de tokens), um evento de auditoria é gerado, reforçando a rastreabilidade das sessões.
 
 ---
 
-### 4. Vantagens da Abordagem com `django-easy-audit`
+## 4. Funcionamento
 
-- **Zero código extra para registro de eventos** – a biblioteca captura automaticamente as operações por meio de sinais.
-- **Centralização com isolamento lógico** – os dados residem em uma única tabela (`CRUDEvent`), mas os modelos proxy no Admin fornecem visões filtradas por módulo, simplificando consultas e análises.
-- **Baixo acoplamento** – os modelos de negócio permanecem limpos, sem lógica de auditoria intrusiva.
-- **Flexibilidade** – é possível desativar a auditoria para modelos específicos (`EASY_AUDIT_CRUD_EVENTS = False`) e optar apenas por eventos de requisição ou autenticação.
-- **Facilidade de consulta** – o Django Admin, aliado aos proxies, oferece filtros por intervalo de datas, tipo de evento, usuário e outros critérios, agilizando auditorias e investigações.
+1. **Captura de eventos**  
+   A cada operação de banco de dados nas entidades monitoradas, o mecanismo de auditoria dispara sinais internos que criam um registro de evento contendo:
+   - Tipo do evento (criação, atualização, exclusão)
+   - Representação JSON completa do objeto
+   - Relação de campos modificados e seus valores anteriores (no caso de atualizações)
+   - Metadados da requisição fornecidos pelo middleware
+
+2. **Persistência**  
+   O backend de logging salva imediatamente o evento na tabela de auditoria, dentro da mesma transação da operação original. Isso assegura consistência: ou a alteração e o log são confirmados juntos, ou nenhum dos dois persiste.
+
+3. **Imutabilidade**  
+   A tabela de eventos é gerida exclusivamente pelo sistema. Nenhuma lógica de negócio ou interface permite a modificação ou exclusão desses registros, preservando um histórico confiável.
+
+4. **Escopo**  
+   São auditadas as principais entidades de negócio e os tokens de autenticação revogados, garantindo cobertura sobre os processos críticos do sistema.
 
 ---
+
+## 5. Acesso aos Logs de Auditoria
+
+### 5.1 Módulo Administrativo
+
+O principal meio de consulta é o módulo administrativo do sistema, onde são disponibilizadas visões separadas por entidade (utilizando os modelos proxy). Cada visão oferece lista paginada, filtros por tipo de evento, usuário e data, além do detalhamento do objeto JSON e dos campos alterados.
+
+### 5.2 Consultas Programáticas
+
+Os eventos podem ser acessados via ORM ou API de consulta do sistema, permitindo a geração de relatórios customizados ou integração com ferramentas de monitoramento.
+
+---
+
+## 6. Considerações Finais
+
+- **Desempenho**  
+  Cada operação auditada gera uma inserção adicional no banco de dados, acrescentando uma pequena latência. Em ambientes de alta carga, recomenda-se avaliar alternativas como backends assíncronos (por exemplo, filas de mensagens).
+
+- **Privacidade**  
+  O registro completo do objeto inclui campos sensíveis. O acesso às visões de auditoria deve ser restrito a usuários autorizados.
+
+- **Retenção**  
+  Não há política automática de expurgo. É recomendável definir uma estratégia de arquivamento periódico para evitar crescimento ilimitado da tabela de eventos.
+
+- **Extensibilidade**  
+  Para auditar novas entidades, basta adicioná-las à configuração de modelos monitorados e, se desejado, criar proxies administrativos seguindo o padrão existente.
