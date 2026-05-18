@@ -225,11 +225,103 @@ O núcleo do armazenamento é uma tabela central de eventos de auditoria, que co
 | Endereço IP | IP do cliente |
 ---
 
+
+
 ## 11 PROCESSO DE DESENVOLVIMENTO
-* **Metodologia:** Scrum (Sprints de Iniciação, Planejamento, Execução e Encerramento).
-* **Ferramentas:** Git/GitHub, Jira/Trello, Docker, Postman.
+
 
 ---
+
+### Metodologia Scrum
+O projeto Raijmobi adota o framework Scrum com **sprints de 1 semana** (ciclos iterativos curtos) para entregar incrementos funcionais da plataforma de caronas compartilhadas, priorizando funcionalidades de maior valor (obrigatórias, importantes e desejáveis).
+
+O Scrum é utilizado principalmente para:
+* **Dividir responsabilidades** entre os membros da equipe, definindo papéis claros (Product Owner, Scrum Master, Time de Desenvolvimento).
+* **Discutir sobre o projeto** de forma contínua, por meio das cerimônias (planejamento, daily, revisão e retrospectiva), garantindo alinhamento e transparência.
+* **Organizar trabalhos e entregas** em sprints semanais, com planejamento definido e metas claras, permitindo acompanhamento do progresso e adaptação rápida a mudanças.
+
+---
+
+### Kanban
+Além do framework Scrum, o projeto Raijmobi utilizará o **Kanban** como método complementar para organizar, visualizar e gerenciar o fluxo de atividades diárias. Enquanto o Scrum organiza o trabalho em sprints semanais com papéis e cerimônias definidas, o Kanban oferece uma visão contínua e transparente do andamento das tarefas, permitindo identificar gargalos e otimizar a produtividade da equipe.
+
+#### Objetivos do Kanban no Projeto
+* **Visualizar o trabalho:** Representar todas as atividades (histórias de usuário, tarefas técnicas, correções de bugs) em um quadro compartilhado.
+* **Limitar o trabalho em progresso (WIP):** Evitar sobrecarga da equipe, definindo quantas tarefas podem estar simultaneamente in cada etapa.
+* **Gerenciar o fluxo:** Identificar rapidamente tarefas paradas ou com impedimentos, priorizando a conclusão antes de iniciar novas.
+* **Melhoria contínua:** Usar métricas como tempo de ciclo e lead time para ajustar processos.
+
+#### Estrutura do Quadro Kanban
+O quadro será composto pelas seguintes colunas, adaptadas à realidade do Raijmobi:
+1. **Backlog (a fazer):** Itens priorizados pelo Product Owner, ainda não iniciados.
+2. **Em análise / Especificação:** Tarefas que exigem refinamento ou definição de critérios de aceite.
+3. **Em desenvolvimento:** Tarefas sendo implementadas pelo time de desenvolvimento.
+4. **Em teste / Revisão:** Funcionalidades prontas aguardando testes (unitários, integração, aceitação).
+5. **Concluído / Pronto para produção:** Tarefas finalizadas, testadas e aprovadas, prontas para implantação.
+
+#### Vantagens para o Projeto Raijmobi
+* **Transparência total:** Qualquer membro sabe o que está sendo feito, por quem e há quanto tempo.
+* **Redução de retrabalho:** Tarefas bloqueadas são identificadas cedo.
+* **Foco na conclusão:** Limitar WIP força a equipe a terminar antes de puxar novas tarefas.
+* **Adaptabilidade:** Mudanças de prioridade (ex.: nova regra de negócio urgente) são facilmente refletidas no quadro.
+
+---
+
+
+### Histórias de Usuário (Backlog do Produto)
+
+| Descrição Resumida | Prioridade | Story Points | Status | Responsável |
+| :--- | :---: | :---: | :---: | :---: |
+| Autenticação e cadastro via Google ou e-mail (aplica RN01) | Obrigatório | 3 | A Fazer | - |
+| Edição de perfil pessoal (nome, contato, foto) | Obrigatório | 2 | A Fazer | - |
+| Cadastro de veículo (modelo, placa, cor, capacidade) | Obrigatório | 5 | A Fazer | - |
+| Publicar carona com origem, destino, data/hora, vagas, valor e veículo (aplica RN02) | Obrigatório | 8 | A Fazer | - |
+| Gerenciar solicitações: aceitar/recusar passageiros (aplica RN03) | Obrigatório | 5 | A Fazer | - |
+| Desativar oferta de carona (aplica RN04) | Importante | 3 | A Fazer | - |
+| Bloqueio automático de solicitações no horário de saída (aplica RN05) | Obrigatório | 3 | A Fazer | - |
+| Definição e alteração de preço da carona (aplica RN08) | Importante | 2 | A Fazer | - |
+| Buscar caronas com filtros (horário, localização, preço) | Importante | 8 | A Fazer | - |
+| Solicitar vaga em uma carona disponível | Obrigatório | 3 | A Fazer | - |
+| Cancelamento de reserva (passageiro/motorista) antes da saída (aplica RN06) | Importante | 5 | A Fazer | - |
+| Visualização de histórico de viagens (agendadas, concluídas, canceladas) | Desejável | 5 | A Fazer | - |
+| Chat grupal para participantes confirmados (aplica RN07) | Desejável | 13 | A Fazer | - |
+| Penalidade para motorista/passageiro que cancela recorrentemente (aplica RN09 e RN10) | Desejável | 8 | A Fazer | - |
+
+### Requisitos Funcionais (Detalhamento Técnico)
+
+| Descrição | Importância | Story Points | Status | Responsável |
+| :--- | :---: | :---: | :---: | :---: |
+| Permitir edição de dados pessoais (nome, contato, foto) | Obrigatório | 2 | A Fazer | - |
+| Permitir registro de informações do veículo (modelo, placa, cor, capacidade) | Obrigatório | 3 | A Fazer | - |
+| Permitir publicação de caronas com origem, destino, data/hora, vagas e detalhes do veículo | Obrigatório | 5 | A Fazer | - |
+| Fornecer filtros avançados de pesquisa (horário, proximidade, etc.) | Importante | 8 | A Fazer | - |
+| Permitir que o motorista desative uma carona | Importante | 2 | A Fazer | - |
+| Permitir que passageiros solicitem reservas em caronas disponíveis | Obrigatório | 3 | A Fazer | - |
+| Notificar motoristas sobre novas solicitações de reserva | Importante | 5 | A Fazer | - |
+| Permitir que motoristas aceitem ou recusem solicitações | Obrigatório | 3 | A Fazer | - |
+| Permitir cancelamento de reservas antes da hora da viagem | Importante | 3 | A Fazer | - |
+| Bloquear novas solicitações ao atingir o horário de saída | Obrigatório | 2 | A Fazer | - |
+| Fornecer chat grupal para participantes de carona confirmada | Desejável | 13 | A Fazer | - |
+| Manter histórico completo de caronas realizadas e programadas | Desejável | 5 | A Fazer | - |
+| Penalizar motorista que cancelar corrida no meio do período estipulado | Desejável | 8 | A Fazer | - |
+| Penalizar usuário (motorista/passageiro) por cancelamentos recorrentes com aviso no perfil | Desejável | 8 | A Fazer | - |
+
+### Regras de Negócio (Transversais)
+
+| Descrição | Story Points | Status | Responsável |
+| :--- | :---: | :---: | :---: |
+| No primeiro acesso, usuário deve obrigatoriamente definir perfil "Motorista" ou "Passageiro". | 2 | A Fazer | - |
+| Impedir cadastro de oferta de carona com dados incompletos. | 1 | A Fazer | - |
+| Trava sistêmica que impede aceitar mais passageiros do que a capacidade do veículo. | 3 | A Fazer | - |
+| Ao desativar carona com confirmações, pagamentos antecipados são estornados. | 5 | A Fazer | - |
+| Ao atingir horário agendado, status muda para "Em viagem" e bloqueia novos pedidos. | 2 | A Fazer | - |
+| Cancelamento de reserva antes da viagem libera a vaga imediatamente. | 2 | A Fazer | - |
+| Chat do grupo só é liberado após confirmação formal da vaga pelo motorista. | 3 | A Fazer | - |
+| Preço definido pelo motorista só pode ser alterado até a confirmação da corrida. | 2 | A Fazer | - |
+| Desistências constantes resultam em advertência visível no perfil do usuário. | 5 | A Fazer | - |
+| Após advertências, usuário é suspenso por período determinado. | 3 | A Fazer | - |
+| Viagens só podem ser agendadas com até 3 meses de antecedência. | 1 | A Fazer | - |
+| Motorista não vê localização em tempo real do passageiro, apenas ponto de destino. | 1 | A Fazer | - |
 
 ## 12 PENDÊNCIAS E DEFINIÇÕES FUTURAS
 * Definir o mecanismo técnico de recorrência de caronas.
