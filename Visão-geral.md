@@ -200,13 +200,15 @@ Utiliza o sistema para buscar e solicitar vagas. Suas funcionalidades incluem:
 * **Banco de Dados:** PostgreSQL.
 * **Infraestrutura:** Docker + Google Cloud Platform.
 
-### 10.1 Mecanismo Transversal de Auditoria e Logs
-O sistema conta com um barramento interno integrado ao backend para interceptar operações e garantir a reconstituição histórica do banco de dados:
-* **Middleware de Auditoria:** Intercepta o contexto HTTP (IP do cliente, URL acessada, identificador e dados do usuário autenticado) injetando-os nos sinais de auditoria.
-* **Backend de Logging:** Centraliza a gravação síncrona do modelo centralizado `CRUDEvent` no PostgreSQL.
-* **Modelos Proxy administrativos:** Camada de visualização filtrada por tipo de entidade alvo mapeada diretamente no painel administrativo do Django (*Django Admin*).
+### 10.1 Arquitetura de Auditoria e Histórico de Transações
+A auditoria é implementada como uma camada transversal que intercepta operações de banco de dados e requisições HTTP, armazenando os eventos em tabelas específicas no mesmo banco de dados da aplicação. Os principais componentes são:
 
-### 10.2 Estrutura de Armazenamento do Log de Auditoria
+* **Middleware de auditoria**: captura informações da requisição (usuário autenticado, IP, URL etc.) e as associa aos eventos de auditoria.
+* **Backend de Logging**: persiste cada evento como uma instância de um modelo de eventos (CRUDEvent), fornecido pelo componente de auditoria.
+* **Modelos de visualização especializados (proxy)**: permitem consultas filtradas por tipo de entidade auditada, facilitando a navegação no módulo administrativo.
+* **Configurações de auditoria**: definem quais modelos são rastreados e o comportamento do mecanismo.
+
+### 10.2 Modelo de Dados da Auditoria
 O núcleo do armazenamento é uma tabela central de eventos de auditoria, que contém os seguintes campos principais:
 
 | Campo | Descrição |
@@ -223,16 +225,30 @@ O núcleo do armazenamento é uma tabela central de eventos de auditoria, que co
 | Data/hora | Timestamp preciso do evento (UTC) |
 | URL da requisição | Endpoint que originou a mudança |
 | Endereço IP | IP do cliente |
+
+**10.2.1 Modelos de Visualização Especializados**
+Para facilitar a consulta no módulo administrativo, são criados modelos **proxy** que filtram automaticamente os eventos por tipo de entidade alvo. Por exemplo:
+* **Auditoria da Entidade B** – exibe apenas eventos do modelo B.
+Esses proxies são registrados no admin com filtros e ordenação específicos, permitindo que os administradores visualizem separadamente o histórico de cada entidade de negócio.
+
+**10.2.2 Auditoria de Tokens Revogados**
+O sistema também audita a inclusão de tokens de autenticação em listas de revogação (blacklist). Toda vez que um token é invalidado (por exemplo, durante logout ou rotação de tokens), um evento de auditoria é gerado, reforçando a rastreabilidade das sessões.
+
+### 10.3 Funcionamento da Auditoria
+1. **Captura de eventos:** A cada operação de banco de dados nas entidades monitoradas, o mecanismo de auditoria dispara sinais internos que criam um registro de evento contendo o tipo do evento, representação JSON completa, campos modificados e metadados da requisição.
+2. **Persistência:** O backend de logging salva imediatamente o evento na tabela de auditoria, dentro da mesma transação da operação original. Isso assegura consistência: ou a alteração e o log são confirmados juntos, ou nenhum dos dois persiste.
+3. **Imutabilidade:** A tabela de eventos é gerida exclusivamente pelo sistema. Nenhuma lógica de negócio ou interface permite a modificação ou exclusão desses registros, preservando um histórico confiável.
+4. **Escopo:** São auditadas as principais entidades de negócio e os tokens de autenticação revogados, garantindo cobertura sobre os processos críticos do sistema.
+
+### 10.4 Acesso aos Logs de Auditoria
+* **Módulo Administrativo:** O principal meio de consulta é o módulo administrativo do sistema, onde são disponibilizadas visões separadas por entidade (utilizando os modelos proxy). Cada visão oferece lista paginada, filtros por tipo de evento, usuário e data, além do detalhamento do objeto JSON e dos campos alterados.
+* **Consultas Programáticas:** Os eventos podem ser acessados via ORM ou API de consulta do sistema, permitindo a geração de relatórios customizados ou integração com ferramentas de monitoramento.
+
 ---
-
-
 
 ## 11 PROCESSO DE DESENVOLVIMENTO
 
-
----
-
-### Metodologia Scrum
+### 11.1 Metodologia Scrum
 O projeto Raijmobi adota o framework Scrum com **sprints de 1 semana** (ciclos iterativos curtos) para entregar incrementos funcionais da plataforma de caronas compartilhadas, priorizando funcionalidades de maior valor (obrigatórias, importantes e desejáveis).
 
 O Scrum é utilizado principalmente para:
@@ -240,18 +256,16 @@ O Scrum é utilizado principalmente para:
 * **Discutir sobre o projeto** de forma contínua, por meio das cerimônias (planejamento, daily, revisão e retrospectiva), garantindo alinhamento e transparência.
 * **Organizar trabalhos e entregas** em sprints semanais, com planejamento definido e metas claras, permitindo acompanhamento do progresso e adaptação rápida a mudanças.
 
----
-
-### Kanban
+### 11.2 Kanban
 Além do framework Scrum, o projeto Raijmobi utilizará o **Kanban** como método complementar para organizar, visualizar e gerenciar o fluxo de atividades diárias. Enquanto o Scrum organiza o trabalho em sprints semanais com papéis e cerimônias definidas, o Kanban oferece uma visão contínua e transparente do andamento das tarefas, permitindo identificar gargalos e otimizar a produtividade da equipe.
 
-#### Objetivos do Kanban no Projeto
+#### 11.2.1 Objetivos do Kanban no Projeto
 * **Visualizar o trabalho:** Representar todas as atividades (histórias de usuário, tarefas técnicas, correções de bugs) em um quadro compartilhado.
-* **Limitar o trabalho em progresso (WIP):** Evitar sobrecarga da equipe, definindo quantas tarefas podem estar simultaneamente in cada etapa.
+* **Limitar o trabalho em progresso (WIP):** Evitar sobrecarga da equipe, definindo quantas tarefas podem estar simultaneamente em cada etapa.
 * **Gerenciar o fluxo:** Identificar rapidamente tarefas paradas ou com impedimentos, priorizando a conclusão antes de iniciar novas.
 * **Melhoria contínua:** Usar métricas como tempo de ciclo e lead time para ajustar processos.
 
-#### Estrutura do Quadro Kanban
+#### 11.2.2 Estrutura do Quadro Kanban
 O quadro será composto pelas seguintes colunas, adaptadas à realidade do Raijmobi:
 1. **Backlog (a fazer):** Itens priorizados pelo Product Owner, ainda não iniciados.
 2. **Em análise / Especificação:** Tarefas que exigem refinamento ou definição de critérios de aceite.
@@ -259,16 +273,13 @@ O quadro será composto pelas seguintes colunas, adaptadas à realidade do Raijm
 4. **Em teste / Revisão:** Funcionalidades prontas aguardando testes (unitários, integração, aceitação).
 5. **Concluído / Pronto para produção:** Tarefas finalizadas, testadas e aprovadas, prontas para implantação.
 
-#### Vantagens para o Projeto Raijmobi
+#### 11.2.3 Vantagens para o Projeto Raijmobi
 * **Transparência total:** Qualquer membro sabe o que está sendo feito, por quem e há quanto tempo.
 * **Redução de retrabalho:** Tarefas bloqueadas são identificadas cedo.
 * **Foco na conclusão:** Limitar WIP força a equipe a terminar antes de puxar novas tarefas.
 * **Adaptabilidade:** Mudanças de prioridade (ex.: nova regra de negócio urgente) são facilmente refletidas no quadro.
 
----
-
-
-### Histórias de Usuário (Backlog do Produto)
+### 11.3 Histórias de Usuário (Backlog do Produto)
 
 | Descrição Resumida | Prioridade | Story Points | Status | Responsável |
 | :--- | :---: | :---: | :---: | :---: |
@@ -287,7 +298,7 @@ O quadro será composto pelas seguintes colunas, adaptadas à realidade do Raijm
 | Chat grupal para participantes confirmados (aplica RN07) | Desejável | 13 | A Fazer | - |
 | Penalidade para motorista/passageiro que cancela recorrentemente (aplica RN09 e RN10) | Desejável | 8 | A Fazer | - |
 
-### Requisitos Funcionais (Detalhamento Técnico)
+### 11.4 Requisitos Funcionais (Detalhamento Técnico)
 
 | Descrição | Importância | Story Points | Status | Responsável |
 | :--- | :---: | :---: | :---: | :---: |
@@ -306,7 +317,7 @@ O quadro será composto pelas seguintes colunas, adaptadas à realidade do Raijm
 | Penalizar motorista que cancelar corrida no meio do período estipulado | Desejável | 8 | A Fazer | - |
 | Penalizar usuário (motorista/passageiro) por cancelamentos recorrentes com aviso no perfil | Desejável | 8 | A Fazer | - |
 
-### Regras de Negócio (Transversais)
+### 11.5 Regras de Negócio (Transversais)
 
 | Descrição | Story Points | Status | Responsável |
 | :--- | :---: | :---: | :---: |
@@ -322,14 +333,17 @@ O quadro será composto pelas seguintes colunas, adaptadas à realidade do Raijm
 | Após advertências, usuário é suspenso por período determinado. | 3 | A Fazer | - |
 | Viagens só podem ser agendadas com até 3 meses de antecedência. | 1 | A Fazer | - |
 | Motorista não vê localização em tempo real do passageiro, apenas ponto de destino. | 1 | A Fazer | - |
+---
 
 ## 12 PENDÊNCIAS E DEFINIÇÕES FUTURAS
 * Definir o mecanismo técnico de recorrência de caronas.
 * Refinar o fluxo de aceite e transações financeiras (se aplicável).
-* **Estratégia de Retenção de Logs:** Definir políticas de expurgo automático ou rotinas de arquivamento periódico da tabela de auditoria para conter o crescimento ilimitado no PostgreSQL.
-* **Otimização Assíncrona de Logs:** Avaliar cenários de alta carga para migrar o backend de logging síncrono para o ecossistema assíncrono utilizando o Kafka (já previsto na mensageria), mitigando impactos de latência em operações principais.
+* **Desempenho da Auditoria:** Cada operação auditada gera uma inserção adicional no banco de dados, acrescentando uma pequena latência. Em ambientes de alta carga, recomenda-se avaliar alternativas como backends assíncronos (por exemplo, filas de mensagens utilizando o Kafka).
+* **Privacidade dos Logs:** O registro completo do objeto inclui campos sensíveis. O acesso às visões de auditoria deve ser restrito a usuários autorizados.
+* **Retenção de Eventos:** Não há política automática de expurgo. É recomendável definir uma estratégia de arquivamento periódico para evitar crescimento ilimitado da tabela de eventos no banco de dados.
+* **Extensibilidade:** Para auditar novas entidades, basta adicioná-las à configuração de modelos monitorados e, se desejado, criar proxies administrativos seguindo o padrão existente.
 
 ---
 
 ## 13 CONCLUSÃO
-O RajiMobi consolida tecnologias de ponta para resolver problemas de mobilidade urbana. Com uma arquitetura robusta, forte rastro de auditoria para governança de dados e regras de negócio claras focadas na segurança e compromisso dos usuários, a plataforma está preparada para escala e evolução contínua.
+O RajiMobi consolida tecnologias de ponta para resolver problemas de mobilidade urbana. Com uma arquitetura robusta baseada em microserviços, mecanismo dedicado para rastreabilidade completa e imutabilidade dos registros (logs de auditoria) e regras de negócio claras focadas na segurança e compromisso dos usuários, a plataforma está preparada para escala e evolução contínua.
