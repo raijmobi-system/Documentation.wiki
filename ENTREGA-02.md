@@ -351,3 +351,325 @@ Headers: `Authorization: Bearer <token>`
   "meta": { "url": "/d/rides-dashboard" }
 }
 ```
+
+
+
+
+
+
+
+
+
+# Manual de Ambiente – Plataforma de Mobilidade Urbana (A editar)
+
+[![GitHub Repositories](https://img.shields.io/badge/GitHub-RaijMobi_System-181717?logo=github)](https://github.com/raijmobi-system)
+[![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+---
+
+## 1. Propósito do Sistema
+
+A **RaijMobi** é uma plataforma completa de mobilidade urbana que conecta passageiros e motoristas, permitindo a solicitação de corridas, acompanhamento em tempo real, comunicação via chat, notificações push e monitoramento da saúde de todo o ecossistema. A arquitetura é baseada em **microsserviços** orquestrados por um **API Gateway** (Kong), garantindo escalabilidade, segurança e observabilidade.
+
+### Repositórios do Projeto
+
+| Serviço/Componente | Repositório |
+|-------------------|-------------|
+| Front-end (PWA)   | [RAIJMOBI-PWA](https://github.com/raijmobi-system/RAIJMOBI-PWA) |
+| Front-end (Next.js) | [RAIJMOBI-FRONT](https://github.com/raijmobi-system/RAIJMOBI-FRONT) |
+| API Gateway (Kong) | [RaijMobi-Kong-Api-Gateway](https://github.com/raijmobi-system/RaijMobi-Kong-Api-Gateway) |
+| Ride Service      | [RaijMobi-Ride-Service](https://github.com/raijmobi-system/RaijMobi-Ride-Service) |
+| User Service      | [RaijMobi-User-Service](https://github.com/raijmobi-system/RaijMobi-User-Service) |
+| Chat Service      | [RaijMobi-Chat-Service](https://github.com/raijmobi-system/RaijMobi-Chat-Service) |
+| Notification Service | [RaijMobi-Notifications-Service](https://github.com/raijmobi-system/RaijMobi-Notifications-Service) |
+| Ollama Service    | [RaijMobi-Ollama](https://github.com/raijmobi-system/RaijMobi-Ollama) |
+| Observabilidade (Grafana) | [Raijimobi-observabilidade-grafana](https://github.com/raijmobi-system/Raijimobi-observabilidade-grafana) |
+
+---
+
+## 2. Detalhes de Tecnologias
+
+### Arquitetura Geral
+
+- **Front-end**: Next.js (React, SSR/SSG, API Routes internas) – dois frontends: um PWA e um web app.
+- **API Gateway**: Kong (com plugins de autenticação JWT, rate limiting, logging, CORS).
+- **Comunicação**: REST (JSON) e WebSocket (chat em tempo real e atualização de localização).
+- **Autenticação**: JWT (JSON Web Tokens) emitido pelo **User Service**.
+- **Observabilidade**: Grafana + Prometheus (métricas) + Loki (logs) + Tempo (tracing distribuído).
+- **Mensageria**: RabbitMQ (comunicação assíncrona entre serviços).
+
+### Microsserviços e Responsabilidades
+
+| Serviço | Responsabilidades | Tecnologias |
+|---------|-------------------|-------------|
+| **Ride Service** | Ciclo de vida das corridas, cálculo de tarifas, matching motorista-passageiro, geolocalização. | Node.js / Go, PostgreSQL, Redis (cache e pub/sub) |
+| **User Service** | Cadastro, login, perfis de usuário, documentos e veículos, emissão de JWT. | Node.js / Python, PostgreSQL, bcrypt |
+| **Chat Service** | Mensagens em tempo real durante a corrida, salas por corrida, histórico de mensagens. | Node.js, WebSocket, Redis (pub/sub) |
+| **Notification Service** | Envio de notificações push (Firebase FCM) e e-mail (SMTP). | Node.js, Firebase Admin SDK, RabbitMQ |
+| **Ollama Service** | Interface com modelos de IA generativa (Llama3) para respostas automáticas e suporte. | Python, Ollama API |
+| **Grafana Service** | Dashboards de monitoramento e alertas (pré-configurados). | Grafana, Prometheus, Loki, Tempo |
+
+### Infraestrutura e Ferramentas de Apoio
+
+- **Containerização**: Docker / Docker Compose
+- **Banco de Dados**: PostgreSQL (armazenamento principal), Redis (cache e pub/sub)
+- **Message Broker**: RabbitMQ
+- **CI/CD**: GitHub Actions (exemplos disponíveis)
+- **Hospedagem/Cloud**: Qualquer provedor com suporte a containers (AWS ECS, GCP Cloud Run, Azure Container Instances, etc.)
+
+---
+
+## 3. Instalação
+
+### Pré-requisitos
+
+- **Docker** e **Docker Compose** (versão 2.0+)
+- **Node.js 18+** (para desenvolvimento local do front-end, caso não use containers)
+- **Git**
+- Portas disponíveis: `3000`, `3001`, `8000`, `8001`, `5432`, `6379`, `15672`, `9090`, `3001` (Grafana).
+
+### Passo a Passo para Ambiente Local
+
+1. **Clone o repositório principal** (ou todos os repositórios, conforme sua organização).  
+   Recomenda-se um monorepo com submódulos ou um repositório que agrupe todos os serviços via `docker-compose`. Exemplo:
+
+   ```bash
+   git clone https://github.com/raijmobi-system/raijmobi-monorepo.git
+   cd raijmobi-monorepo
+   ```
+
+2. **Configure as variáveis de ambiente**  
+   Copie o arquivo de exemplo e ajuste:
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   Edite `.env` com os seguintes valores obrigatórios:
+
+   ```ini
+   # Segredos e chaves
+   JWT_SECRET=your_super_secret_key
+   FCM_SERVER_KEY=your_firebase_server_key
+
+   # Banco de dados (Padrão)
+   DB_USER=postgres
+   DB_PASSWORD=postgres
+   DB_NAME=mobilidade
+   DB_HOST=postgres
+   DB_PORT=5432
+
+   # Redis
+   REDIS_HOST=redis
+   REDIS_PORT=6379
+
+   # RabbitMQ
+   RABBITMQ_HOST=rabbitmq
+   RABBITMQ_PORT=5672
+
+   # Ollama
+   OLLAMA_BASE_URL=http://ollama:11434
+
+   # Kong
+   KONG_DATABASE=postgres
+   KONG_PG_HOST=postgres
+   KONG_PG_USER=postgres
+   KONG_PG_PASSWORD=postgres
+   KONG_PG_DATABASE=kong
+
+   # Grafana
+   GRAFANA_PORT=3001   # Evita conflito com front-end
+   ```
+
+3. **Suba toda a infraestrutura com Docker Compose**
+
+   ```bash
+   docker-compose up -d
+   ```
+
+   Este comando inicia:
+   - PostgreSQL (para microsserviços e Kong)
+   - Redis
+   - RabbitMQ
+   - Kong (API Gateway)
+   - Todos os microsserviços (Ride, User, Chat, Notification, Ollama, Grafana)
+   - Front-end Next.js (na porta `3000`)
+
+4. **Execute as migrações de banco de dados** para cada serviço:
+
+   ```bash
+   docker-compose exec user-service npm run migrate
+   docker-compose exec ride-service npm run migrate
+   docker-compose exec chat-service npm run migrate
+   # ... para outros serviços que precisem
+   ```
+
+5. **Configure as rotas e plugins do Kong**  
+   O script de inicialização está disponível no container do Kong:
+
+   ```bash
+   docker-compose exec kong sh /scripts/configure-kong.sh
+   ```
+
+   Esse script cria os serviços e rotas para `/api/v1/users`, `/api/v1/rides`, `/api/v1/chat`, `/api/v1/notifications` e aplica os plugins de JWT e rate limiting.
+
+6. **Acesse a aplicação e ferramentas**:
+
+   - **Front-end**: http://localhost:3000
+   - **Kong Admin API**: http://localhost:8001
+   - **Grafana**: http://localhost:3001 (credenciais: `admin`/`admin`)
+   - **Prometheus**: http://localhost:9090
+   - **RabbitMQ Management**: http://localhost:15672 (guest/guest)
+
+### Desenvolvimento Local (sem Docker)
+
+Cada microsserviço possui um `README` com instruções detalhadas. De forma resumida para o **User Service**:
+
+```bash
+cd services/user-service
+npm install
+npm run dev
+```
+
+Certifique-se de que os serviços de infraestrutura (PostgreSQL, Redis, RabbitMQ) estejam em execução e acessíveis conforme as variáveis de ambiente.
+
+### Verificação de Saúde
+
+Após subir o ambiente, utilize os endpoints de health check:
+
+| Serviço | Endpoint |
+|---------|----------|
+| Kong | `GET http://localhost:8001/status` |
+| User Service | `GET http://localhost:4001/health` |
+| Ride Service | `GET http://localhost:4002/health` |
+| Chat Service | `GET http://localhost:4003/health` |
+| Notification Service | `GET http://localhost:4004/health` |
+
+---
+
+## 4. Estrutura de Diretórios (Monorepo)
+
+```plaintext
+raijmobi-monorepo/
+├── frontend/                      # Aplicação Next.js (web app)
+│   ├── public/
+│   ├── src/
+│   ├── package.json
+│   └── ...
+├── mobile/                        # PWA (React Native / Next.js PWA) – opcional
+├── services/
+│   ├── user-service/
+│   │   ├── src/
+│   │   ├── migrations/
+│   │   ├── Dockerfile
+│   │   ├── package.json
+│   │   └── ...
+│   ├── ride-service/
+│   │   ├── src/
+│   │   ├── migrations/
+│   │   ├── Dockerfile
+│   │   └── ...
+│   ├── chat-service/
+│   │   ├── src/
+│   │   ├── Dockerfile
+│   │   └── ...
+│   ├── notification-service/
+│   │   ├── src/
+│   │   ├── Dockerfile
+│   │   └── ...
+│   ├── ollama-service/
+│   │   ├── app.py
+│   │   ├── requirements.txt
+│   │   └── Dockerfile
+│   └── grafana/                   # Configuração e dashboards provisionados
+│       ├── provisioning/
+│       └── dashboards/
+├── kong/
+│   ├── scripts/
+│   │   └── configure-kong.sh
+│   └── plugins/                   # (se houver plugins customizados)
+├── docker-compose.yml
+├── .env.example
+└── README.md
+```
+
+Cada serviço possui sua própria pasta com código-fonte, Dockerfile e configurações específicas.
+
+---
+
+## 5. Observabilidade e Dashboards
+
+O **Grafana** é provisionado automaticamente com datasources do Prometheus e Loki. Os dashboards pré-configurados incluem:
+
+1. **Visão Geral do Sistema** – CPU, memória, latência por serviço.
+2. **Ride Service** – corridas por status, erro, tempo de resposta.
+3. **User Service** – registros, logins, taxa de falhas.
+4. **Chat Service** – mensagens por minuto, latência WebSocket.
+5. **Notification Service** – taxa de envio, filas do RabbitMQ.
+
+Acesse `http://localhost:3001` (credenciais: `admin`/`admin`) para explorar.
+
+---
+
+## 6. Troubleshooting
+
+| Problema | Solução |
+|----------|---------|
+| **Portas em conflito** | Verifique se as portas `3000`, `3001`, `8000`, `8001`, `5432`, `6379`, `15672`, `9090` estão livres. Altere no `.env` ou no `docker-compose.yml` se necessário. |
+| **Falha na conexão com banco** | Confirme as credenciais no `.env` e que o container `postgres` está saudável (`docker-compose logs postgres`). |
+| **Kong não roteia requisições** | Execute novamente o script de configuração (`docker-compose exec kong sh /scripts/configure-kong.sh`). Verifique os logs com `docker-compose logs kong`. |
+| **WebSocket não conecta** | Certifique-se de que o proxy reverso (Kong) está configurado para suportar upgrade de conexão (`websocket`). O script de configuração já inclui essa diretiva. |
+| **Grafana não inicia** | Verifique se a porta `3001` não está ocupada. O log `docker-compose logs grafana` pode indicar erro de permissão ou configuração. |
+| **Variáveis de ambiente não carregadas** | Reinicie os containers após alterar `.env`: `docker-compose down && docker-compose up -d`. |
+
+---
+
+## 7. Testes e CI/CD
+
+Cada serviço possui sua própria suíte de testes (unitários, integração e e2e). Para executá-los localmente:
+
+```bash
+cd services/user-service
+npm test
+```
+
+O projeto utiliza **GitHub Actions** para CI/CD, com pipelines que:
+
+- Executam testes em cada push.
+- Constroem imagens Docker.
+- Realizam deploy para ambiente de staging/produção (configurável).
+
+---
+
+## 8. Contribuição
+
+Este projeto segue um fluxo baseado em **branches** e **Pull Requests**:
+
+1. **Fork** o repositório desejado e crie uma **branch** com a funcionalidade ou correção.
+   ```bash
+   git checkout -b feature/nova-funcionalidade
+   ```
+
+2. Siga os padrões de código (ESLint, Prettier, etc.) de cada serviço.
+3. Garanta que todos os testes passem e, se possível, adicione novos testes.
+4. Envie um **Pull Request** descrevendo claramente as mudanças, incluindo screenshots se for front-end.
+5. Aguarde a revisão e aprovação dos mantenedores.
+
+**Diretrizes gerais**:
+- Commits semânticos (ex: `feat: add matching algorithm`).
+- Documente APIs com Swagger/OpenAPI (cada serviço já contém especificações).
+- Mantenha a cobertura de testes acima de 80%.
+
+---
+
+## 9. Licença
+
+Este projeto é licenciado sob a **MIT License** – consulte o arquivo [LICENSE](LICENSE) para mais detalhes.
+
+---
+
+## 10. Agradecimentos
+
+Agradecemos a todos os colaboradores e à comunidade open source por tornar este projeto possível.
+
+🚀 **Happy coding!**
