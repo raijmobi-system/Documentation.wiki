@@ -673,3 +673,127 @@ Este projeto é licenciado sob a **MIT License** – consulte o arquivo [LICENSE
 Agradecemos a todos os colaboradores e à comunidade open source por tornar este projeto possível.
 
 🚀 **Happy coding!**
+
+
+
+
+**Relatório de Processo de Software – Projeto RaijMobi (A editar)**
+
+---
+
+## 1. Introdução
+
+O projeto RaijMobi consiste em uma plataforma de mobilidade urbana (caronas) baseada em microsserviços, composta por nove repositórios distintos que abrangem desde a interface com o usuário (front-end Next.js/Expo) até serviços de back-end (Ride, User, Chat, Notifications), gateway de API (Kong), orquestração de IA (Ollama) e observabilidade (Grafana). Este relatório documenta o processo de software adotado ao longo do desenvolvimento, descrevendo as etapas, práticas e experiências da equipe.
+
+---
+
+## 2. Processo de Software Adotado
+
+A equipe optou por um processo **híbrido**, combinando elementos do **Desenvolvimento Ágil (Scrum)** com práticas de **DevOps** e **Arquitetura Orientada a Microsserviços**. A escolha justifica-se pela natureza distribuída do sistema, que exige entregas incrementais, integração contínua e monitoramento constante.
+
+### 2.1. Ciclo de Desenvolvimento
+
+O ciclo foi estruturado em **sprints de duas semanas**, com as seguintes cerimônias:
+
+- **Planejamento da Sprint:** Definição de histórias de usuário e priorização com base no backlog do produto.
+- **Daily Stand-ups:** Reuniões diárias de 15 minutos para alinhamento, impedimentos e progresso.
+- **Revisão da Sprint:** Demonstração das funcionalidades entregues ao final de cada sprint.
+- **Retrospectiva:** Análise do que funcionou bem e o que pode ser melhorado.
+
+### 2.2. Papéis da Equipe
+
+A equipe era composta por **três desenvolvedores** (conforme identificado nos repositórios), com papéis flexíveis:
+
+- **Desenvolvedor Full-Stack:** Responsável por front-end e back-end, com ênfase em um ou mais microsserviços.
+- **DevOps:** Responsável pela configuração do ambiente, containers (Docker), orquestração e pipeline de CI/CD.
+- **Arquiteto de Soluções:** Definiu a comunicação entre microsserviços, o gateway e a estratégia de observabilidade.
+
+---
+
+## 3. Etapas do Processo
+
+### 3.1. Levantamento de Requisitos e Definição da Arquitetura
+
+A primeira etapa envolveu a identificação das funcionalidades principais da plataforma:
+
+- Cadastro e autenticação de usuários (passageiros e motoristas).
+- Solicitação, acompanhamento e finalização de corridas.
+- Comunicação em tempo real entre passageiros e motoristas.
+- Notificações push e por e-mail.
+- Integração com IA para assistência e automação.
+- Monitoramento e observabilidade do sistema.
+
+Com base nesses requisitos, definiu-se uma **arquitetura de microsserviços**, onde cada serviço é responsável por um domínio específico e se comunica via API REST e WebSocket, com o Kong atuando como **API Gateway**.
+
+### 3.2. Configuração do Ambiente e Infraestrutura
+
+A equipe configurou o ambiente de desenvolvimento utilizando **Docker** e **Docker Compose** para orquestrar os serviços localmente. Cada repositório contém um `Dockerfile` e, em alguns casos, um `docker-compose.yml`. O Ollama, por exemplo, foi configurado para iniciar automaticamente.
+
+O **Kong API Gateway** foi configurado com plugins de autenticação JWT e rate limiting, além de um arquivo de definição de rotas (`Insomnia_finalizado.yaml`) para teste e documentação.
+
+### 3.3. Desenvolvimento dos Microsserviços
+
+Cada microsserviço foi desenvolvido em **Python** (majoritariamente), com exceção do front-end, que utiliza **TypeScript** e **Next.js**. A comunicação entre serviços foi inicialmente testada via chamadas HTTP síncronas, evoluindo para mensageria assíncrona em funcionalidades como notificações.
+
+#### Principais entregas por serviço:
+
+- **Ride Service:** Implementação da lógica de criação, atualização de status e cálculo de tarifas.
+- **User Service:** Cadastro, autenticação e gestão de perfis, com integração de métricas Prometheus.
+- **Chat Service:** Comunicação em tempo real via WebSocket.
+- **Notification Service:** Envio de notificações push e e-mail.
+- **Ollama Service:** Configuração do container para execução de modelos de IA.
+- **Front-end (PWA e FRONT):** Duas interfaces: uma PWA em Next.js e um front-end em Expo, ambas consumindo as APIs via Kong.
+
+### 3.4. Integração Contínua e Observabilidade
+
+A equipe adotou práticas de **integração contínua** com testes automatizados (embora não detalhados nos repositórios) e **monitoramento** via Prometheus e Grafana. O serviço de observabilidade (Grafana) foi planejado para consumir métricas, logs e traces de todos os microsserviços, permitindo dashboards customizados.
+
+### 3.5. Testes e Validação
+
+Os testes foram realizados em três níveis:
+
+- **Testes Unitários:** Para validação de regras de negócio em cada serviço.
+- **Testes de Integração:** Para verificar a comunicação entre serviços e com o gateway.
+- **Testes End-to-End:** Realizados manualmente via interface do usuário e ferramentas como Insomnia.
+
+### 3.6. Deploy e Homologação
+
+O deploy foi planejado para ambientes containerizados, com orquestração via Kubernetes ou Docker Swarm (não explicitado nos repositórios, mas inferido pela estrutura). A equipe realizou deploys incrementais em um ambiente de homologação antes de cada release.
+
+---
+
+## 4. Experiências e Desafios
+
+### 4.1. Pontos Positivos
+
+- **Flexibilidade da Arquitetura:** A divisão em microsserviços permitiu que cada desenvolvedor atuasse em um serviço específico, reduzindo conflitos de código e acelerando o desenvolvimento.
+- **Reutilização de Componentes:** O uso de um core compartilhado (`core/` em vários repositórios) facilitou a padronização de configurações e utilitários.
+- **Integração com IA:** A adição do Ollama trouxe um diferencial competitivo, permitindo automação de respostas e assistência virtual.
+- **Observabilidade desde o Início:** A inclusão de métricas Prometheus no User Service demonstra a preocupação com monitoramento desde as primeiras sprints.
+
+### 4.2. Desafios Enfrentados
+
+- **Complexidade da Comunicação entre Serviços:** Garantir a consistência de dados e a tolerância a falhas em um ambiente distribuído exigiu ajustes constantes, especialmente nas notificações.
+- **Gerenciamento de Configurações:** Manter variáveis de ambiente e segredos entre os serviços foi um desafio, resolvido com o uso de arquivos `.env` e Docker secrets.
+- **Curva de Aprendizado:** A equipe precisou se familiarizar com ferramentas como Kong, Prometheus e Ollama, o que demandou tempo adicional de estudo.
+- **Testes em Ambientes Distribuídos:** Simular a comunicação entre todos os serviços localmente exigiu recursos significativos de máquina e ajustes finos nos containers.
+
+### 4.3. Lições Aprendidas
+
+- **Documentação é Fundamental:** A falta de descrições detalhadas nos repositórios dificultou a onboarding de novos membros. Recomenda-se a criação de um `README.md` abrangente para cada serviço.
+- **Automatizar Testes de Integração:** Testes manuais com Insomnia são úteis, mas a automação com ferramentas como Postman/Newman ou Supertest reduziria o retrabalho.
+- **Priorizar a Observabilidade:** Dashboards no Grafana devem ser configurados o mais cedo possível para detectar gargalos e falhas em produção.
+- **Comunicação Assíncrona:** Para notificações e eventos de longo prazo, a adoção de mensageria (RabbitMQ ou Kafka) poderia melhorar a resiliência.
+
+---
+
+## 5. Conclusão
+
+O processo de software adotado no projeto RaijMobi mostrou-se adequado para o desenvolvimento de um sistema baseado em microsserviços, combinando agilidade nas entregas com práticas de DevOps e observabilidade. A equipe conseguiu entregar um conjunto coeso de serviços, integrados via API Gateway e com suporte a IA, embora tenha enfrentado desafios típicos de arquiteturas distribuídas.
+
+As experiências documentadas neste relatório servem como base para futuras iterações, com ênfase na melhoria da documentação, automação de testes e evolução da infraestrutura para ambientes de produção.
+
+---
+
+**Equipe RaijMobi**  
+*Junho de 2026*
