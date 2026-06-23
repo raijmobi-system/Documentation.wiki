@@ -1,4 +1,3 @@
-```markdown
 # Descrição detalhada dos serviços
 
 ## Front NEXT.JS
