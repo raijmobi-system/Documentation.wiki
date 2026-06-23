@@ -1,5 +1,3 @@
-Aqui está o documento corrigido sem a caixa de código markdown externa:
-
 ---
 
 # Descrição detalhada dos serviços
