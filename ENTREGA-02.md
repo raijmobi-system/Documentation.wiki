@@ -1,3 +1,7 @@
+Aqui está o documento corrigido sem a caixa de código markdown externa:
+
+---
+
 # Descrição detalhada dos serviços
 
 ## Front NEXT.JS
@@ -23,11 +27,11 @@
 - **Arquivos Estáticos:** `text/css`, `application/javascript`, `image/*`, etc.
 
 **Exemplo de Requisição/Resposta (API Route interna):**
-```json
-// GET /api/user/profile
-// Headers: { "Authorization": "Bearer <token>" }
 
-// Resposta (200 OK):
+`GET /api/user/profile`  
+Headers: `Authorization: Bearer <token>`
+
+```json
 {
   "id": "uuid",
   "name": "João Silva",
@@ -35,6 +39,7 @@
   "phone": "+5511999999999",
   "role": "passenger"
 }
+```
 
 ---
 
@@ -57,8 +62,8 @@
 - A saída final para o cliente é a resposta do microsserviço, geralmente em `application/json`.
 
 **Exemplo de Configuração (Rota):**
+
 ```yaml
-# Exemplo de rota Kong (declarativa)
 - name: rides-service
   uris:
     - /api/v1/rides
@@ -112,8 +117,10 @@
 - **Status HTTP:** 201 (Created), 200 (OK), 400 (Bad Request), 404 (Not Found), etc.
 
 **Formato de Saída:**
+
+`GET /rides/{ride_id}` → 200 OK
+
 ```json
-// GET /rides/{ride_id} -> 200 OK
 {
   "id": "uuid",
   "passenger_id": "uuid",
@@ -168,8 +175,10 @@
 - **Status HTTP:** 201 (Created), 200 (OK), 401 (Unauthorized), 403 (Forbidden), 404 (Not Found).
 
 **Formato de Saída:**
+
+`POST /users/login` → 200 OK
+
 ```json
-// POST /users/login -> 200 OK
 {
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "user": {
@@ -211,8 +220,10 @@
 - **Eventos WebSocket:** Mensagens enviadas em tempo real para todos os participantes da sala.
 
 **Formato de Saída:**
+
+`POST /chat/rides/{ride_id}/messages` → 201 Created
+
 ```json
-// POST /chat/rides/{ride_id}/messages -> 201 Created
 {
   "id": "uuid",
   "ride_id": "uuid",
@@ -260,8 +271,10 @@
 - **Status HTTP:** 202 (Accepted), 400 (Bad Request), 500 (Internal Server Error).
 
 **Formato de Saída:**
+
+`POST /notifications/rides/{ride_id}/driver-assigned` → 202 Accepted
+
 ```json
-// POST /notifications/rides/{ride_id}/driver-assigned -> 202 Accepted
 {
   "message": "Notification sent successfully",
   "status": "queued",
@@ -300,8 +313,10 @@
 - **Tokens:** Metadados sobre o consumo de tokens.
 
 **Formato de Saída:**
+
+`POST /ollama/generate` → 200 OK
+
 ```json
-// POST /ollama/generate -> 200 OK
 {
   "response": "Olá! Estou a apenas 5 minutos de distância. Por favor, aguarde.",
   "model": "llama3",
@@ -326,8 +341,10 @@
 - **Dados Brutos:** Respostas JSON das consultas às fontes de dados.
 
 **Formato de Saída (API):**
+
+`GET /api/dashboards/uid/rides-dashboard` → 200 OK
+
 ```json
-// GET /api/dashboards/uid/rides-dashboard -> 200 OK
 {
   "dashboard": {
     "title": "Ride Service Metrics",
@@ -338,14 +355,3 @@
   "meta": { "url": "/d/rides-dashboard" }
 }
 ```
-
-**Dashboards Principais:**
-1. **Visão Geral do Sistema:** Uso de CPU, memória, requisições por serviço, latência.
-2. **Ride Service:** Número de corridas por status, tempo médio de resposta, taxa de erro.
-3. **User Service:** Taxa de registro, logins, falhas de autenticação.
-4. **Chat Service:** Mensagens por minuto, latência de WebSocket.
-5. **Notification Service:** Taxa de sucesso no envio, fila de notificações.
-6. **Logs Agregados:** Busca e visualização de logs por serviço, nível de severidade.
-7. **Traces:** Rastreamento distribuído de requisições entre serviços.
-
----
