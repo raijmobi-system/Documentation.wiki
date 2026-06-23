@@ -1,5 +1,3 @@
----
-
 # Descrição detalhada dos serviços
 
 ## Front NEXT.JS
@@ -140,7 +138,7 @@ Headers: `Authorization: Bearer <token>`
 
 ## User Service
 
-**Descrição:** Microsserviço central para gestão de usuários (passageiros e motoristas). Gerencia cadastro, autenticação (via JWT), perfis, documentos (CNH, comprovante de residência), avaliações e preferências.
+**Descrição:** Microsserviço central para gestão de usuários (passageiros e motoristas). Gerencia cadastro, autenticação (via JWT) e perfis. 
 
 **Entrada (Input):**
 - **POST /users/register:** Cadastro de um novo usuário.
@@ -198,7 +196,7 @@ Headers: `Authorization: Bearer <token>`
 
 ## Chat Service
 
-**Descrição:** Microsserviço responsável pela comunicação em tempo real entre passageiros e motoristas durante uma corrida. Gerencia salas de chat (criadas automaticamente com a corrida), envio e recebimento de mensagens e histórico de conversas.
+**Descrição:** Microsserviço responsável pela comunicação em tempo real entre passageiros e motoristas durante uma corrida. Gerencia salas de chat (criadas automaticamente com a corrida apos ser confirmada), envio e recebimento de mensagens e histórico de conversas.
 
 **Entrada (Input):**
 - **POST /chat/rides/{ride_id}/messages:** Enviar uma mensagem.
@@ -235,7 +233,7 @@ Headers: `Authorization: Bearer <token>`
 
 ## Notification Service
 
-**Descrição:** Microsserviço responsável por enviar notificações push (via Firebase Cloud Messaging - FCM) e e-mails para os usuários, com base em eventos do sistema (ex: corrida aceita, motorista chegou, promoção, etc.).
+**Descrição:** Microsserviço responsável por enviar notificações para os usuários, com base em eventos do sistema (ex: corrida aceita).
 
 **Entrada (Input):**
 - **POST /notifications/rides/{ride_id}/driver-assigned:** Notificar passageiro sobre motorista designado.
@@ -284,7 +282,7 @@ Headers: `Authorization: Bearer <token>`
 
 ## Ollama Service
 
-**Descrição:** Microsserviço que integra com o Ollama para fornecer capacidades de IA generativa. Pode ser usado para respostas automáticas no chat, análise de sentimentos, recomendações de rotas, ou assistência virtual para motoristas/passageiros.
+**Descrição:** Microsserviço que integra com o Ollama para fornecer capacidades de IA generativa. 
 
 **Entrada (Input):**
 - **POST /ollama/generate:** Enviar um prompt para o modelo de IA.
@@ -326,7 +324,7 @@ Headers: `Authorization: Bearer <token>`
 
 ## Grafana Service
 
-**Descrição:** Serviço de monitoramento e observabilidade, baseado no Grafana, que consome métricas, logs e traces dos microsserviços (via Prometheus, Loki e Tempo, respectivamente). Fornece dashboards interativos para monitoramento da saúde do sistema e performance.
+**Descrição:** Serviço de monitoramento e observabilidade, baseado no Grafana, que consome métricas, logs e traces dos microsserviços (via Prometheus). Fornece dashboards interativos para monitoramento da saúde do sistema e performance.
 
 **Entrada (Input):**
 - **Coleta Automática:** Métricas (Prometheus) e Logs (Loki) são enviados pelos microsserviços.
