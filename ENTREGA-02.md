@@ -360,7 +360,7 @@ Headers: `Authorization: Bearer <token>`
 
 
 # Relatório de Processo de Software – Projeto RaijMobi (A editar)
-...
+---
 
 [![GitHub Repositories](https://img.shields.io/badge/GitHub-RaijMobi_System-181717?logo=github)](https://github.com/raijmobi-system)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
