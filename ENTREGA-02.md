@@ -859,3 +859,759 @@ C4Component
 
 
 
+
+Com base em toda a documentação gerada anteriormente (diagramas C4, descrição de serviços, justificativas e regras de negócio), apresento a seguir as **Visões Arquiteturais** do sistema RaijMobi, seguindo o modelo de **4+1 Views** (ou similar), com foco específico nas visões **Funcional** e **de Desenvolvimento**.
+
+---
+
+# Visões Arquiteturais do Sistema RaijMobi
+
+## Introdução
+Este documento descreve a arquitetura do sistema RaijMobi sob duas perspectivas complementares:
+
+1. **Visão Funcional**: Demonstra como as funcionalidades do sistema são entregues aos usuários, mapeando casos de uso, fluxos de trabalho e a interação entre os microsserviços para atender aos requisitos de negócio.
+2. **Visão de Desenvolvimento**: Detalha a organização estática do software, incluindo estrutura de diretórios, camadas, padrões de projeto, gerenciamento de dependências e o ambiente de build/implantação.
+
+Essas visões foram elaboradas com base nos diagramas C4 (Contexto, Containers e Componentes) já modelados, nos requisitos funcionais/não funcionais e nas regras de negócio definidas.
+
+---
+
+## 1. Visão Funcional (Functional View)
+
+### 1.1. Objetivo
+A visão funcional tem como objetivo descrever como o sistema RaijMobi atende aos seus requisitos funcionais do ponto de vista do usuário final (passageiros, motoristas e administradores). Ela evidencia o fluxo de trabalho para as principais operações e como os microsserviços colaboram para executá-las.
+
+### 1.2. Atores do Sistema
+- **Usuário Genérico (Não Autenticado)**: Realiza cadastro e login.
+- **Passageiro**: Busca caronas, solicita vagas, acompanha status, participa de chats e visualiza histórico.
+- **Motorista**: Oferece caronas, gerencia solicitações, define preços e gerencia veículos.
+- **Administrador**: Acessa o módulo de auditoria (logs) e monitora métricas no Grafana.
+
+### 1.3. Diagrama de Casos de Uso (Macro)
+Para ilustrar a interação dos atores com o sistema, utilizamos um fluxograma que agrupa as principais funcionalidades por perfil:
+
+```mermaid
+flowchart TD
+    subgraph "Sistema RaijMobi"
+        A[Usuário não autenticado] -->|Cadastro/Login| B((Autenticação))
+        B -->|Define perfil| C{Passageiro ou Motorista?}
+        
+        C -->|Passageiro| D[Buscar Caronas com Filtros]
+        D --> E[Solicitar Vaga]
+        E --> F[Aguardar Confirmação do Motorista]
+        F --> G[Vaga Confirmada]
+        G --> H[Participar do Chat da Corrida]
+        G --> I[Visualizar Histórico de Viagens]
+        
+        C -->|Motorista| J[Cadastrar Veículo]
+        J --> K[Publicar Carona]
+        K --> L[Gerenciar Solicitações]
+        L --> M[Aceitar/Recusar Passageiros]
+        M --> N[Iniciar Corrida]
+        N --> O[Finalizar Corrida]
+        
+        P[Administrador] --> Q[Acessar Logs de Auditoria]
+        P --> R[Monitorar Métricas no Grafana]
+    end
+```
+
+Com base em toda a documentação do sistema RaijMobi (descrições de serviços, regras de negócio, visões arquiteturais e diagramas C4), apresento a seguir um conjunto abrangente de **diagramas de fluxo** utilizando Mermaid.js. Eles cobrem:
+
+- **Fluxo de Dados Geral** (macro)
+- **Fluxos de Sequência** para os principais cenários de uso
+- **Fluxos de Atividade** para regras de negócio críticas
+- **Fluxos de Colaboração entre Microsserviços** (eventos assíncronos)
+- **Fluxo de Auditoria** (transversal)
+
+---
+
+# Diagramas de Fluxo do Sistema RaijMobi
+
+## 1. Fluxo de Dados Geral (Nível Macro)
+
+Este diagrama mostra como os dados fluem entre os atores, o frontend, o API Gateway e os microsserviços, incluindo as interações com bancos e sistemas externos.
+
+```mermaid
+flowchart LR
+    subgraph Atores
+        U[Usuário<br/>(Passageiro/Motorista)]
+        ADM[Administrador]
+    end
+
+    subgraph Frontend
+        FW[Frontend Next.js]
+    end
+
+    subgraph Gateway
+        K[API Gateway Kong]
+    end
+
+    subgraph Microsserviços
+        US[User Service]
+        RS[Ride Service]
+        CS[Chat Service]
+        NS[Notification Service]
+        OS[Ollama Service]
+    end
+
+    subgraph Infra
+        PG[(PostgreSQL)]
+        RD[(Redis)]
+        KF[Kafka]
+        PR[Prometheus]
+        GF[Grafana]
+    end
+
+    subgraph Externos
+        OLL[Ollama API]
+        EMAIL[Serviço de Email]
+    end
+
+    U -->|HTTPS| FW
+    ADM -->|HTTPS| GF
+    ADM -->|HTTPS Admin API| K
+
+    FW -->|Requisições API + WebSocket| K
+    K -->|Roteia /api/v1/users| US
+    K -->|Roteia /api/v1/rides| RS
+    K -->|Roteia /api/v1/chat /ws/chat| CS
+    K -->|Roteia /api/v1/notifications| NS
+    K -->|Roteia /api/v1/ollama| OS
+
+    US -->|Persiste| PG
+    RS -->|Persiste| PG
+    CS -->|Persiste| PG
+    NS -->|Persiste| PG
+    OS -->|Persiste| PG
+
+    US -->|Cache tokens| RD
+    CS -->|Cache salas| RD
+
+    RS -->|Publica eventos| KF
+    NS -->|Consome eventos| KF
+    CS -->|Consome eventos| KF
+
+    OS -->|HTTP| OLL
+    NS -->|SMTP| EMAIL
+
+    US -.->|Métricas| PR
+    RS -.->|Métricas| PR
+    CS -.->|Métricas| PR
+    NS -.->|Métricas| PR
+    OS -.->|Métricas| PR
+    K -.->|Métricas| PR
+    PR -->|Feed| GF
+```
+
+---
+
+## 2. Fluxos de Sequência por Cenário
+
+### 2.1. Cadastro e Login de Usuário
+
+```mermaid
+sequenceDiagram
+    actor Usuario
+    participant Front as Frontend
+    participant Kong as API Gateway
+    participant User as User Service
+    participant DB as PostgreSQL
+    participant Kafka as Kafka
+    participant Notif as Notification Service
+
+    Usuario->>Front: 1. Acessa página de cadastro
+    Front->>Usuario: 2. Exibe formulário
+    Usuario->>Front: 3. Preenche dados (nome, email, senha, role)
+    Front->>Kong: 4. POST /api/v1/users/register
+    Kong->>User: 5. Roteia requisição
+    User->>User: 6. Valida dados (RN01)
+    User->>DB: 7. Insere novo usuário
+    DB-->>User: 8. Usuário criado
+    User->>Kafka: 9. Publica evento "user_registered"
+    User-->>Kong: 10. 201 Created (dados do usuário)
+    Kong-->>Front: 11. Resposta de sucesso
+    Front->>Usuario: 12. Redireciona para login
+
+    Kafka->>Notif: 13. Consome evento "user_registered"
+    Notif->>Notif: 14. Envia e-mail de boas-vindas
+    Notif-->>Kafka: 15. Confirmação
+```
+
+---
+
+### 2.2. Oferta de Carona (Motorista)
+
+```mermaid
+sequenceDiagram
+    actor Motorista
+    participant Front
+    participant Kong
+    participant Ride as Ride Service
+    participant User as User Service
+    participant DB
+    participant Kafka
+
+    Motorista->>Front: 1. Acessa "Oferecer Carona"
+    Front->>Kong: 2. GET /api/v1/users/me/vehicles (valida veículos)
+    Kong->>User: 3. Roteia
+    User-->>Front: 4. Lista veículos do motorista
+    Motorista->>Front: 5. Seleciona veículo, preenche origem, destino, data/hora, vagas, valor
+    Front->>Kong: 6. POST /api/v1/rides (com JWT)
+    Kong->>Ride: 7. Roteia e valida JWT
+    Ride->>User: 8. GET /api/v1/users/{driver_id} (valida perfil)
+    User-->>Ride: 9. Motorista ativo
+    Ride->>Ride: 10. Aplica RN02, RN03, RN08, RN10
+    Ride->>DB: 11. Cria oferta de carona
+    DB-->>Ride: 12. Oferta criada
+    Ride->>Kafka: 13. Publica evento "ride_created"
+    Ride-->>Front: 14. 201 Created
+    Front->>Motorista: 15. Exibe confirmação
+```
+
+---
+
+### 2.3. Solicitação de Vaga (Passageiro) – detalhado (já apresentado, mantido aqui para completude)
+
+```mermaid
+sequenceDiagram
+    actor Passageiro
+    participant Front
+    participant Kong
+    participant Ride as Ride Service
+    participant User as User Service
+    participant Kafka
+    participant Notif as Notification Service
+
+    Passageiro->>Front: 1. Busca caronas disponíveis
+    Front->>Kong: 2. GET /api/v1/rides?status=available
+    Kong->>Ride: 3. Roteia
+    Ride->>DB: 4. Consulta
+    Ride-->>Front: 5. Lista de caronas
+    Passageiro->>Front: 6. Seleciona carona e solicita vaga
+    Front->>Kong: 7. POST /api/v1/rides/{id}/request (JWT)
+    Kong->>Ride: 8. Roteia e valida JWT
+    Ride->>User: 9. GET /api/v1/users/{passenger_id}
+    User-->>Ride: 10. Passageiro válido
+    Ride->>Ride: 11. Valida capacidade (RN03)
+    Ride->>DB: 12. Cria solicitação status "pending"
+    Ride->>Kafka: 13. Publica evento "ride_requested"
+    Ride-->>Front: 14. 201 Created
+    Front->>Passageiro: 15. Solicitação enviada
+
+    Kafka->>Notif: 16. Consome evento
+    Notif->>Notif: 17. Envia push para motorista
+    Notif-->>Kafka: 18. Confirmação
+```
+
+---
+
+### 2.4. Aceite/Recusa de Solicitação pelo Motorista
+
+```mermaid
+sequenceDiagram
+    actor Motorista
+    participant Front
+    participant Kong
+    participant Ride
+    participant DB
+    participant Kafka
+    participant Notif
+    participant Chat as Chat Service
+
+    Motorista->>Front: 1. Visualiza solicitações pendentes
+    Front->>Kong: 2. GET /api/v1/rides/{id}/requests
+    Kong->>Ride: 3. Roteia
+    Ride-->>Front: 4. Lista de passageiros
+    Motorista->>Front: 5. Aceita solicitação
+    Front->>Kong: 6. PUT /api/v1/rides/{ride_id}/status (status=accepted)
+    Kong->>Ride: 7. Roteia
+    Ride->>Ride: 8. Valida RN03 (capacidade)
+    Ride->>DB: 9. Atualiza status para "accepted"
+    Ride->>Kafka: 10. Publica evento "ride_accepted"
+    Ride-->>Front: 11. 200 OK
+    Front->>Motorista: 12. Confirmação
+
+    Kafka->>Notif: 13. Consome evento
+    Notif->>Notif: 14. Notifica passageiro
+    Notif-->>Kafka: 15. OK
+
+    Kafka->>Chat: 16. Consome evento "ride_accepted"
+    Chat->>Chat: 17. Cria sala de chat (RN07)
+    Chat-->>Kafka: 18. OK
+```
+
+---
+
+### 2.5. Envio de Mensagem no Chat (em tempo real)
+
+```mermaid
+sequenceDiagram
+    actor Usuario (Motorista/Passageiro)
+    participant Front
+    participant Kong
+    participant Chat as Chat Service
+    participant Redis
+    participant DB
+
+    Usuario->>Front: 1. Digita mensagem no chat
+    Front->>Kong: 2. WebSocket /ws/chat/{ride_id} (ou POST /api/v1/chat/...)
+    Kong->>Chat: 3. Estabelece conexão WebSocket
+    Chat->>Chat: 4. Valida participante (RN07)
+    Chat->>Redis: 5. Armazena mensagem temporária
+    Chat->>DB: 6. Persiste mensagem
+    Chat-->>Kong: 7. Envia mensagem para todos na sala
+    Kong-->>Front: 8. Entrega mensagem em tempo real
+    Front->>Usuario: 9. Exibe mensagem
+```
+
+---
+
+## 3. Fluxos de Atividade (Regras de Negócio)
+
+### 3.1. Cancelamento de Reserva pelo Passageiro (RN06)
+
+```mermaid
+flowchart TD
+    A[Passageiro solicita cancelamento] --> B{Ride está confirmada?}
+    B -->|Sim| C[Verificar horário de saída]
+    B -->|Não| D[Cancelamento imediato]
+    C --> E{Antes do horário de saída?}
+    E -->|Sim| F[Liberar vaga]
+    E -->|Não| G[Cancelamento tardio: aplicar advertência]
+    F --> H[Atualizar status para "canceled"]
+    G --> H
+    H --> I[Publicar evento ride_canceled]
+    I --> J[Notificar motorista]
+```
+
+### 3.2. Bloqueio Automático no Horário de Saída (RN05)
+
+```mermaid
+flowchart TD
+    A[Agendamento da carona] --> B[Verificar horário de saída]
+    B --> C{Horário atual >= horário de saída?}
+    C -->|Não| D[Permitir novas solicitações]
+    C -->|Sim| E[Bloquear novas solicitações]
+    E --> F[Alterar status para "em viagem"]
+    F --> G[Publicar evento ride_started]
+    G --> H[Notificar passageiros]
+```
+
+### 3.3. Processo de Auditoria Transacional (RN11)
+
+```mermaid
+flowchart TD
+    A[Operação CRUD em entidade monitorada] --> B[Disparar sinal de auditoria]
+    B --> C[Capturar metadados: usuário, IP, URL]
+    C --> D[Criar registro de evento (JSON, campos alterados)]
+    D --> E[Iniciar transação de banco de dados]
+    E --> F[Salvar entidade original]
+    F --> G[Salvar evento de auditoria]
+    G --> H{Ambos salvos com sucesso?}
+    H -->|Sim| I[Commit na transação]
+    H -->|Não| J[Rollback da transação]
+    I --> K[Registro imutável persistido]
+    J --> L[Operação cancelada, sem logs]
+```
+
+---
+
+## 4. Fluxo de Colaboração entre Microsserviços (Eventos Kafka)
+
+Este diagrama mostra como os eventos fluem assincronamente e quais serviços reagem a cada um.
+
+```mermaid
+flowchart LR
+    subgraph "Publicadores"
+        RS[Ride Service]
+        US[User Service]
+    end
+
+    subgraph "Kafka Tópicos"
+        T1[ride_created]
+        T2[ride_requested]
+        T3[ride_accepted]
+        T4[ride_started]
+        T5[ride_completed]
+        T6[ride_canceled]
+        T7[user_registered]
+    end
+
+    subgraph "Consumidores"
+        NS[Notification Service]
+        CS[Chat Service]
+        AS[Audit Service]
+    end
+
+    RS -->|publica| T1
+    RS -->|publica| T2
+    RS -->|publica| T3
+    RS -->|publica| T4
+    RS -->|publica| T5
+    RS -->|publica| T6
+    US -->|publica| T7
+
+    T1 -->|consome| NS
+    T2 -->|consome| NS
+    T3 -->|consome| NS
+    T4 -->|consome| NS
+    T5 -->|consome| NS
+    T6 -->|consome| NS
+
+    T3 -->|consome| CS  "cria sala de chat"
+    T4 -->|consome| CS  "ativa sala"
+    T5 -->|consome| CS  "arquiva sala"
+
+    T1 -->|consome| AS
+    T2 -->|consome| AS
+    T3 -->|consome| AS
+    T4 -->|consome| AS
+    T5 -->|consome| AS
+    T6 -->|consome| AS
+    T7 -->|consome| AS
+```
+
+---
+
+## 5. Fluxo de Auditoria e Monitoramento
+
+### 5.1. Auditoria de Operações CRUD
+
+```mermaid
+flowchart TD
+    A[Requisição HTTP] --> B[Middleware de Auditoria]
+    B --> C[Extrair token JWT, IP, URL]
+    C --> D[Associar ao usuário autenticado]
+    D --> E[Operação no banco (CRUD)]
+    E --> F[Disparar signal pós-salvar]
+    F --> G[Criar CRUDEvent]
+    G --> H[Salvar na tabela de auditoria]
+    H --> I[Registro imutável persistido]
+```
+
+### 5.2. Monitoramento de Métricas e Alertas
+
+```mermaid
+flowchart LR
+    subgraph "Serviços"
+        S1[User Service]
+        S2[Ride Service]
+        S3[Chat Service]
+        S4[Notification Service]
+        S5[Ollama Service]
+        S6[Kong Gateway]
+    end
+
+    subgraph "Coleta"
+        P[Prometheus]
+        L[Loki (logs)]
+    end
+
+    subgraph "Visualização"
+        G[Grafana]
+    end
+
+    subgraph "Alertas"
+        A[Alertmanager]
+        SL[Slack/Email]
+    end
+
+    S1 -->|/metrics| P
+    S2 -->|/metrics| P
+    S3 -->|/metrics| P
+    S4 -->|/metrics| P
+    S5 -->|/metrics| P
+    S6 -->|/metrics| P
+
+    S1 -->|logs JSON| L
+    S2 -->|logs JSON| L
+    S3 -->|logs JSON| L
+    S4 -->|logs JSON| L
+    S5 -->|logs JSON| L
+    S6 -->|logs JSON| L
+
+    P -->|consultas| G
+    L -->|consultas| G
+
+    P -->|regras de alerta| A
+    A -->|notificações| SL
+```
+
+---
+
+## 6. Fluxo de Integração com IA (Ollama Service)
+
+```mermaid
+sequenceDiagram
+    actor Usuario (Motorista)
+    participant Front
+    participant Kong
+    participant Ollama as Ollama Service
+    participant OLL as Ollama API
+
+    Usuario->>Front: 1. Solicita mensagem automática
+    Front->>Kong: 2. POST /api/v1/ollama/generate (com contexto)
+    Kong->>Ollama: 3. Roteia
+    Ollama->>Ollama: 4. Monta prompt com contexto
+    Ollama->>OLL: 5. POST /generate (model: llama3)
+    OLL-->>Ollama: 6. Resposta gerada
+    Ollama->>Ollama: 7. (Opcional) Persiste log
+    Ollama-->>Kong: 8. 200 OK (texto)
+    Kong-->>Front: 9. Resposta
+    Front->>Usuario: 10. Exibe mensagem sugerida
+```
+
+---
+
+## 7. Fluxo de Notificações (Push e Email)
+
+```mermaid
+flowchart TD
+    A[Evento no sistema<br/>(ex: ride_accepted)] --> B[Kafka consome evento]
+    B --> C[Notification Service processa]
+    C --> D{Tipo de notificação}
+    D -->|Push| E[Enviar notificação push via FCM]
+    D -->|Email| F[Enviar e-mail via SMTP]
+    E --> G[Registrar status de envio]
+    F --> G
+    G --> H[Atualizar tabela de notificações]
+    H --> I[Retornar confirmação]
+```
+
+---
+
+## 8. Resumo dos Diagramas
+
+| Diagrama | Propósito |
+| :--- | :--- |
+| **Fluxo de Dados Geral** | Visão macro de todo o ecossistema, mostrando interações entre atores, serviços e infraestrutura. |
+| **Sequência: Cadastro/Login** | Detalha o processo de registro e autenticação. |
+| **Sequência: Oferta de Carona** | Mostra como o motorista publica uma carona, com validações de veículo e regras de negócio. |
+| **Sequência: Solicitação de Vaga** | Fluxo completo desde a busca até a solicitação, com notificação assíncrona ao motorista. |
+| **Sequência: Aceite/Recusa** | Motorista gerencia solicitações; após aceite, dispara criação de chat e notificação. |
+| **Sequência: Chat** | Comunicação em tempo real via WebSocket, com persistência em Redis e PostgreSQL. |
+| **Atividade: Cancelamento** | Aplica a RN06 (liberação de vaga) e RN09 (advertências). |
+| **Atividade: Bloqueio de Solicitações** | Aplica a RN05 ao atingir o horário de saída. |
+| **Atividade: Auditoria Transacional** | Demonstra a consistência (RN11) – commit ou rollback da operação + log. |
+| **Colaboração Kafka** | Mostra quais eventos são publicados e quais serviços consomem, evidenciando o desacoplamento. |
+| **Auditoria e Monitoramento** | Fluxo de captura de logs, métricas e alertas para observabilidade. |
+| **Integração com IA** | Como o Ollama Service se comunica com a API externa e retorna respostas. |
+| **Notificações** | Processamento de push e email a partir de eventos do Kafka. |
+
+---
+
+
+**Observação:** O **Chat Service** também consome eventos do Kafka para criar automaticamente uma sala de chat assim que a solicitação for confirmada pelo motorista.
+
+### 1.5. Matriz de Funcionalidades x Serviços
+
+| Funcionalidade Principal | Serviço Responsável | Ações Realizadas |
+| :--- | :--- | :--- |
+| Cadastro e Login | User Service | Validação de credenciais, emissão de JWT, registro de novos usuários. |
+| Gerenciamento de Perfil | User Service | CRUD de dados pessoais, veículos e documentos. |
+| Oferta de Carona | Ride Service | Criação, atualização e desativação de corridas; matching básico. |
+| Busca e Solicitação | Ride Service | Filtros de busca, gerenciamento de solicitações (status: pending, accepted, rejected). |
+| Cálculo de Tarifa | Ride Service | Cálculo baseado em distância e tempo (via GeolocationClient). |
+| Chat em Tempo Real | Chat Service | Criação de salas, envio/recebimento de mensagens via WebSocket. |
+| Notificações | Notification Service | Envio de e-mails e push para motoristas/passageiros. |
+| Respostas Automáticas (IA) | Ollama Service | Geração de mensagens automáticas baseadas em prompts. |
+| Auditoria e Logs | Todos os Serviços (camada transversal) | Registro de eventos CRUD e tokens revogados em tabela central. |
+| Monitoramento | Prometheus + Grafana | Coleta de métricas e exibição de dashboards. |
+
+---
+
+## 2. Visão de Desenvolvimento (Development View)
+
+### 2.1. Objetivo
+A visão de desenvolvimento descreve a organização do código-fonte, a estrutura de diretórios, os padrões de projeto adotados e as práticas de build e deploy. Ela é essencial para desenvolvedores que precisam dar manutenção, testar ou estender o sistema.
+
+### 2.2. Estrutura de Diretórios (Monorepo)
+O projeto está organizado em um **monorepo** para facilitar a gestão de múltiplos serviços e o compartilhamento de configurações comuns (ex: docker-compose).
+
+```
+raijmobi-monorepo/
+├── .github/                         # Workflows de CI/CD (GitHub Actions)
+├── docker-compose.yml               # Orquestração local de todos os containers
+├── .env.example                     # Variáveis de ambiente de exemplo
+├── README.md
+│
+├── frontend/                        # Aplicação Next.js (PWA)
+│   ├── public/                      # Arquivos estáticos
+│   ├── src/
+│   │   ├── app/                     # App Router (páginas e layouts)
+│   │   │   ├── api/                 # API Routes (Next.js)
+│   │   │   ├── dashboard/           # Páginas do usuário
+│   │   │   └── auth/                # Páginas de login/cadastro
+│   │   ├── components/              # Componentes reutilizáveis (UI)
+│   │   ├── services/                # Clientes HTTP para consumir os microsserviços via Kong
+│   │   └── utils/                   # Helpers (validações, tokens)
+│   ├── Dockerfile
+│   └── package.json
+│
+├── services/
+│   ├── user-service/                # Serviço de Usuário (Django)
+│   │   ├── src/
+│   │   │   ├── core/                # Configurações do projeto Django
+│   │   │   ├── apps/
+│   │   │   │   ├── accounts/        # Modelos e endpoints de User e Vehicle
+│   │   │   │   ├── authentication/  # Lógica de JWT e OAuth
+│   │   │   │   └── audit/           # Camada de auditoria (transversal)
+│   │   │   ├── requirements.txt
+│   │   │   └── manage.py
+│   │   ├── Dockerfile
+│   │   └── entrypoint.sh
+│   │
+│   ├── ride-service/                # Serviço de Corridas (Django)
+│   │   ├── src/
+│   │   │   ├── apps/
+│   │   │   │   ├── rides/           # Modelos e endpoints de Ride
+│   │   │   │   ├── matching/        # Lógica de matching motorista-passageiro
+│   │   │   │   └── geolocation/     # Client HTTP para API de mapas
+│   │   │   ├── requirements.txt
+│   │   │   └── manage.py
+│   │   ├── Dockerfile
+│   │   └── entrypoint.sh
+│   │
+│   ├── chat-service/                # Serviço de Chat (Django + Channels)
+│   │   ├── src/
+│   │   │   ├── apps/
+│   │   │   │   ├── chat/            # Models de Message e Room
+│   │   │   │   └── consumers/       # WebSocket consumers
+│   │   │   ├── requirements.txt
+│   │   │   └── manage.py
+│   │   ├── Dockerfile
+│   │   └── entrypoint.sh
+│   │
+│   ├── notification-service/        # Serviço de Notificações (Django)
+│   │   ├── src/
+│   │   │   ├── apps/
+│   │   │   │   ├── notifications/   # Models e lógica de envio (Push, Email)
+│   │   │   │   └── consumers/       # Kafka consumers para eventos de Ride
+│   │   │   ├── requirements.txt
+│   │   │   └── manage.py
+│   │   ├── Dockerfile
+│   │   └── entrypoint.sh
+│   │
+│   ├── ollama-service/              # Serviço de IA (Python / Flask)
+│   │   ├── app.py                   # Endpoints REST para geração de texto
+│   │   ├── requirements.txt
+│   │   ├── Dockerfile
+│   │   └── entrypoint.sh
+│   │
+│   └── grafana/                     # Configuração do Grafana (provisioning)
+│       ├── provisioning/
+│       │   ├── datasources/         # Conexão com Prometheus
+│       │   └── dashboards/          # Dashboards JSON definidos como código
+│       └── Dockerfile
+│
+└── kong/                            # Configuração do API Gateway
+    ├── scripts/
+    │   └── configure-kong.sh        # Script para registrar rotas e plugins
+    ├── plugins/                     # Plugins customizados (se houver)
+    └── kong.yml                     # Declarative config (deck)
+```
+
+### 2.3. Organização de Camadas (Padrão por Serviço)
+Cada microsserviço baseado em Django segue uma arquitetura de camadas bem definida:
+
+1.  **Apresentação (Presentation Layer)**:
+    - *Responsabilidade*: Endpoints REST (Views/ViewSets no Django REST Framework) e consumidores WebSocket (Django Channels).
+    - *Arquivos*: `views.py`, `consumers.py`, `urls.py`.
+
+2.  **Negócio (Business/Service Layer)**:
+    - *Responsabilidade*: Lógica de negócio, validações, orquestração de fluxos.
+    - *Arquivos*: `services.py` (ou lógica dentro de `models.py` e `serializers.py` conforme estratégia).
+
+3.  **Persistência (Data Access Layer)**:
+    - *Responsabilidade*: Comunicação com o PostgreSQL (ORM Django) e Cache (Redis).
+    - *Arquivos*: `models.py`, `repositories.py` (se houver abstração).
+
+4.  **Integração (Integration Layer)**:
+    - *Responsabilidade*: Comunicação com sistemas externos (API de Mapas, Kafka, outros microsserviços via HTTP).
+    - *Arquivos*: `clients/`, `producers.py`, `consumers.py`.
+
+### 2.4. Padrões de Projeto Utilizados
+
+| Padrão | Aplicação no Projeto |
+| :--- | :--- |
+| **API Gateway** | Kong centraliza autenticação, rate limiting e roteamento para os microsserviços. |
+| **Microsserviços (Domain-Driven Design)** | Cada serviço (User, Ride, Chat, etc.) possui seu próprio domínio e banco de dados (schemas separados). |
+| **Event-Driven Architecture** | Uso do Kafka para comunicação assíncrona (ex: Ride Service publica eventos; Notification e Chat consomem). |
+| **Repository Pattern** | Utilizado nos serviços para abstrair o acesso ao PostgreSQL, facilitando testes e mudanças de banco. |
+| **Observer / Signals** | No Django, usamos signals para disparar auditoria e eventos ao salvar modelos. |
+| **Camada de Auditoria Transversal (Cross-Cutting)** | Middleware e mixins que interceptam requisições e operações de banco para registrar logs imutáveis. |
+| **Containerização** | Docker e Docker Compose para padronizar ambientes de desenvolvimento, teste e produção. |
+
+### 2.5. Gerenciamento de Dependências e Build
+- **Python**: Cada serviço Django possui seu próprio `requirements.txt` para isolar dependências. Algumas bibliotecas comuns (ex: `django-audit-log`, `kafka-python`) são versionadas centralmente via referência no `docker-compose.yml`.
+- **Node.js**: O frontend Next.js utiliza `package.json` e `package-lock.json`.
+- **CI/CD**: O GitHub Actions está configurado para:
+  - Rodar testes unitários e de integração em cada PR.
+  - Construir as imagens Docker.
+  - Publicar as imagens no registry (ex: Docker Hub ou GHCR).
+  - Realizar deploy automático (em ambiente de staging) após merge na branch `main`.
+
+### 2.6. Considerações de Desenvolvimento (Boas Práticas)
+1. **Testes Automatizados**: Cada serviço possui testes unitários (pytest) e testes de integração (com banco de dados de memória ou containers).
+2. **Versionamento de API**: Todas as APIs seguem o padrão `/api/v1/` para permitir evolução futura sem quebrar clientes.
+3. **Documentação Interativa**: O Django REST Framework gera automaticamente a documentação Swagger/OpenAPI para cada serviço, que é agregada pelo Kong (ou acessível via /docs).
+4. **Logs Estruturados**: Os serviços emitem logs no formato JSON para serem facilmente ingeridos pelo Loki/Grafana.
+
+---
+
+## 2.7. Diagrama de Desenvolvimento – Camadas de um Microsserviço
+
+Para exemplificar a organização interna, abaixo está o diagrama das camadas que compõem um microsserviço baseado em Django, como o **Ride Service**. Cada camada possui responsabilidades bem definidas e se comunica com as demais de forma controlada.
+
+```mermaid
+flowchart TB
+    subgraph "Microsserviço (ex: Ride Service)"
+        direction TB
+        A["Camada de Apresentação<br/>(REST Controllers / WebSocket Consumers)"]
+        B["Camada de Negócio<br/>(Service Layer, Validações, Regras de Negócio)"]
+        C["Camada de Persistência<br/>(Repositories, Django ORM, Models)"]
+        D["Camada de Integração<br/>(Kafka Producers/Consumers, HTTP Clients)"]
+        
+        A -->|Chama| B
+        B -->|Persiste e Consulta| C
+        B -->|Publica/Consome Eventos e Chama APIs Externas| D
+        
+        C -->|Leitura/Escrita| E[(PostgreSQL)]
+        D -->|Produz/Consome| F[Kafka]
+        D -->|Requisições HTTP| G[APIs Externas<br/>(ex: Geolocalização)]
+    end
+    
+    subgraph "Infraestrutura Compartilhada"
+        H[API Gateway (Kong)]
+        I[Redis (Cache/Sessões)]
+        J[Prometheus + Grafana]
+    end
+
+    A -->|Recebe requisições via| H
+    B -->|Armazena cache| I
+    B -.->|Expõe métricas| J
+    D -.->|Expõe métricas| J
+    C -.->|Expõe métricas| J
+```
+
+### Descrição do Diagrama:
+
+- **Camada de Apresentação**: Expõe os endpoints REST (via Django REST Framework) e os consumidores WebSocket (Django Channels). Recebe requisições do API Gateway (Kong) e as repassa para a camada de negócio.
+- **Camada de Negócio**: Contém a lógica central do serviço, como cálculo de tarifas, matching de motoristas, validações de estado e orquestração de fluxos. Ela depende das camadas de persistência e integração.
+- **Camada de Persistência**: Abstrai o acesso ao banco de dados PostgreSQL usando o ORM do Django e, quando necessário, o Redis para cache de sessões e tokens. Segue o padrão Repository para facilitar testes e possíveis migrações.
+- **Camada de Integração**: Gerencia a comunicação assíncrona via Kafka (produzindo eventos como `ride_requested` e consumindo eventos de outros serviços) e chamadas síncronas a sistemas externos (como APIs de geolocalização para cálculo de distância).
+
+**Infraestrutura Compartilhada**: todos os microsserviços interagem com o Kong (roteamento e segurança), Redis (cache) e Prometheus/Grafana (observabilidade). Essa separação garante que cada serviço mantenha seu domínio, mas utilize recursos comuns de forma padronizada.
+
+---
+
+## 3. Conclusão
+
+As visões funcional e de desenvolvimento aqui apresentadas, juntamente com os diagramas C4 previamente modelados, oferecem uma compreensão abrangente do sistema RaijMobi.
+
+- A **visão funcional** valida que os requisitos de negócio são atendidos por meio de uma arquitetura de microsserviços colaborativa, onde o Kong orquestra as chamadas síncronas e o Kafka lida com os fluxos assíncronos (notificações e chat).
+- A **visão de desenvolvimento** fornece um roteiro claro para a equipe de engenharia, detalhando a estrutura do repositório, as camadas de código e as práticas de DevOps que garantem agilidade e qualidade no ciclo de vida do software.
+
+Essas visões são artefatos vivos e devem ser atualizadas conforme o sistema evolui, servindo como fonte única de verdade para todos os envolvidos no projeto.
+
+
