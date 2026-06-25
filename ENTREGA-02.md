@@ -602,3 +602,53 @@ O RaijMobi oferece uma plataforma que permite:
 - Chat grupal restrito a usuários confirmados
 - Histórico completo de viagens
 - Mecanismo transversal de auditoria automatizada
+
+
+---
+
+## Etapas do Processo de Desenvolvimento
+
+1. **Levantamento de Requisitos e Definição da Arquitetura**  
+   - **Problema identificado**: altos custos de transporte, dificuldade em encontrar caronas confiáveis e ausência de comunicação eficiente.  
+   - **Solução proposta**: plataforma web com cadastro seguro (OAuth), oferta/busca de caronas com filtros, chat grupal, histórico de viagens e **mecanismo de auditoria automatizada** para rastreabilidade total.
+
+2. **Definição da Arquitetura de Microsserviços**  
+   - Separação em serviços especializados: *Ride Service*, *User Service*, *Chat Service*, *Notification Service*, *Ollama Service* (IA), *Grafana Service* (observabilidade).  
+   - Uso de **Kong API Gateway** como ponto único de entrada, com plugins de autenticação JWT, rate limiting e logging.  
+   - Comunicação síncrona (REST) e assíncrona (Kafka para mensageria).  
+   - Banco de dados PostgreSQL e containerização com Docker.
+
+3. **Planejamento do Processo de Software (Híbrido – Scrum + Kanban)**  
+   - **Scrum**: sprints de **1 semana**, com papéis definidos (Product Owner, Scrum Master, Time) e cerimônias (planejamento, daily, revisão, retrospectiva).  
+   - **Kanban complementar**: quadro com colunas (Backlog, Em análise, Em desenvolvimento, Em teste, Concluído) para visualizar fluxo, limitar WIP e identificar gargalos.
+
+4. **Detalhamento de Funcionalidades e Backlog**  
+   - Elaboração de **histórias de usuário**, **requisitos funcionais/não funcionais** e **regras de negócio** (ex: RN01 – definição de perfil no primeiro acesso; RN11 – consistência transacional entre operação e log de auditoria).  
+   - Priorização em níveis: *Obrigatório*, *Importante*, *Desejável*.
+
+5. **Modelagem de Dados e Diagramas**  
+   - Criação de diagramas ER, relacional, físico, de sequência (para manter conta, veículo, carona, pedir carona, etc.) e casos de uso.
+
+6. **Implementação da Camada de Auditoria e Rastreabilidade**  
+   - Interceptação de operações CRUD com registro automático em tabela de eventos (imutável), contendo JSON do objeto, campos alterados, metadados da requisição (usuário, IP, URL).  
+   - Criação de modelos *proxy* no admin para consultas filtradas por entidade.  
+   - Auditoria também para tokens revogados (blacklist).
+
+7. **Configuração de Infraestrutura e Observabilidade**  
+   - Uso de **Grafana + Prometheus** para métricas e **Loki** para logs, com dashboards pré-configurados.  
+   - Definição de variáveis de ambiente e orquestração com Docker Compose.
+
+---
+
+## Experiências e Lições Aprendidas (mencionadas ou implícitas)
+
+- **Importância da consistência transacional**: a RN11 exige que o log de auditoria seja salvo na **mesma transação** da operação original, garantindo que ou ambas persistem ou nenhuma. Isso impõe desafios de performance e require cuidado com rollbacks.
+- **Privacidade e segurança**: os logs contêm dados sensíveis em JSON, portanto o acesso deve ser restrito a administradores.
+- **Desempenho da auditoria**: cada operação auditada gera uma inserção extra, o que pode adicionar latência – sugeriu-se avaliar filas assíncronas (Kafka) em alta carga.
+- **Retenção de dados**: não há política automática de expurgo, sendo recomendado arquivamento periódico para evitar crescimento ilimitado da tabela de eventos.
+- **Benefícios do Kanban**: a visualização contínua e o limite de WIP ajudaram a evitar sobrecarga e a identificar rapidamente tarefas bloqueadas, melhorando a fluidez do desenvolvimento.
+- **Adaptabilidade**: mudanças de prioridade (ex: novas regras de negócio) são facilmente refletidas no quadro Kanban, enquanto o Scrum oferece estrutura para entregas regulares.
+- **Tecnologias escolhidas**: a combinação de Django REST Framework + Next.js + Kong + Kafka mostrou-se adequada para escalabilidade, mas exige integração cuidadosa entre os serviços.
+- **Desafios futuros**: pendências como a definição de recorrência de caronas e fluxo financeiro indicam que o sistema ainda está em evolução, e a equipe prevê iterações contínuas.
+
+---
