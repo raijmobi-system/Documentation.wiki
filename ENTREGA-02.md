@@ -1,50 +1,847 @@
-# Descrição detalhada dos serviços
+# Descrição Detalhada dos Serviços
 
-## Front NEXT.JS
+---
 
-**Descrição:** Aplicação front-end desenvolvida em Next.js que serve como interface principal para os usuários finais (motoristas e passageiros). Ela consome as APIs expostas pelo Kong API Gateway, fornecendo uma experiência rica e interativa para solicitação de corridas, acompanhamento em tempo real, gestão de perfil e histórico.
+## Visão Geral da Autenticação
 
-**Entrada (Input):**
-- Requisições HTTP (GET, POST, PUT, DELETE) para as rotas da aplicação, realizadas pelo navegador do usuário.
-- Dados de formulários (ex: login, cadastro, solicitação de corrida).
-- Parâmetros de URL (ex: `?page=1&limit=10` para listagem de histórico).
-- Headers de autenticação (tokens JWT) para requisições autenticadas.
-- WebSocket para comunicação em tempo real (ex: localização do motorista).
+Todos os endpoints (exceto login, registro, Google login e reset de senha) exigem um token JWT no cabeçalho `Authorization: Bearer <token>`.  
+O token é obtido via **User Service** (`/api/login/`) e deve ser renovado com `/api/token/refresh/`.  
+O **Kong API Gateway** também aplica políticas de rate‑limiting e validação adicional.
 
-**Saída (Output):**
-- Páginas HTML renderizadas (SSR/SSG) ou conteúdo JSON para chamadas de API internas (Next.js API Routes).
-- Arquivos estáticos (CSS, JavaScript, imagens).
-- Redirecionamentos (3xx) para rotas internas.
-- Notificações em tempo real via WebSocket.
+---
 
-**Formato de Saída:**
-- **Páginas:** `text/html`
-- **API Routes:** `application/json`
-- **Arquivos Estáticos:** `text/css`, `application/javascript`, `image/*`, etc.
+## 1. User Service
 
-**Exemplo de Requisição/Resposta (API Route interna):**
+**Descrição:**  
+Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), redefinição de senha e integração com Google OAuth. Publica eventos de criação/atualização de usuário no Kafka (`user-events`) para sincronização com outros serviços.
 
-`GET /api/user/profile`  
-Headers: `Authorization: Bearer <token>`
+---
+
+### 1.1 Registro de Usuário
+
+`POST /api/register/`  
+**Permissão:** Público
+
+**Entrada (JSON):**
 
 ```json
 {
-  "id": "uuid",
-  "name": "João Silva",
   "email": "joao@email.com",
-  "phone": "+5511999999999",
-  "role": "passenger"
+  "nome": "João Silva",
+  "password": "senhaSegura123",
+  "cpf": "123.456.789-00",
+  "telefone": "+5511999999999",
+  "tipo_usuario": "Motorista",   // ou "Passageiro"
+  "foto": null                   // opcional (multipart/form-data)
+}
+```
+
+**Saída (201 Created):**
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "email": "joao@email.com",
+  "nome": "João Silva"
+}
+```
+
+**Erros comuns:**  
+- `400` – validação de CPF, email já existente, campos obrigatórios  
+- `500` – erro interno
+
+---
+
+### 1.2 Login
+
+`POST /api/login/`  
+**Permissão:** Público  
+
+**Entrada:**
+
+```json
+{
+  "email": "joao@email.com",
+  "password": "senhaSegura123"
+}
+```
+
+**Saída (200 OK):**
+
+```json
+{
+  "access": "eyJhbGciOiJIUzI1NiIs...",
+  "refresh": "eyJhbGciOiJIUzI1NiIs..."
 }
 ```
 
 ---
 
-## KONG API Gateway
+### 1.3 Logout
 
-**Descrição:** Gateway de API baseado no Kong, responsável por rotear todas as requisições externas para os microsserviços internos. Ele atua como um ponto único de entrada, fornecendo funcionalidades de autenticação, rate limiting, logging, transformação de requisições/respostas e cache.
+`POST /api/logout/`  
+**Permissão:** Autenticado
+
+**Entrada:**
+
+```json
+{
+  "refresh": "eyJhbGciOiJIUzI1NiIs..."
+}
+```
+
+**Saída (205 Reset Content):**
+
+```json
+{
+  "detail": "Logout realizado com sucesso."
+}
+```
+
+---
+
+### 1.4 Refresh Token
+
+`POST /api/token/refresh/`  
+**Permissão:** Público
+
+**Entrada:**
+
+```json
+{
+  "refresh": "eyJhbGciOiJIUzI1NiIs..."
+}
+```
+
+**Saída (200 OK):**
+
+```json
+{
+  "access": "eyJhbGciOiJIUzI1NiIs...",
+  "refresh": "eyJhbGciOiJIUzI1NiIs..."   // se ROTATE_REFRESH_TOKENS = True
+}
+```
+
+---
+
+### 1.5 Perfil do Usuário
+
+`GET /api/profile/` – obter perfil  
+`PATCH /api/profile/` – atualizar perfil (parcial)  
+**Permissão:** Autenticado
+
+**Entrada (GET):** nenhum corpo.  
+**Entrada (PATCH – JSON):**
+
+```json
+{
+  "telefone": "+5511988888888",
+  "foto": "base64_ou_multipart"   // opcional
+}
+```
+
+**Saída (200 OK) – GET/PATCH:**
+
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "nome": "João Silva",
+  "email": "joao@email.com",
+  "cpf": "123.456.789-00",
+  "telefone": "+5511988888888",
+  "tipo_usuario": "Motorista",
+  "is_motorista": true,
+  "foto": "/media/fotos_perfil/joao.jpg"   // ou null
+}
+```
+
+---
+
+### 1.6 Login com Google
+
+`POST /api/auth/google/`  
+**Permissão:** Público
+
+**Entrada:**
+
+```json
+{
+  "token": "token_oauth_google"
+}
+```
+
+**Saída (200 OK):**
+
+```json
+{
+  "access": "eyJhbGciOiJIUzI1NiIs...",
+  "refresh": "eyJhbGciOiJIUzI1NiIs..."
+}
+```
+
+---
+
+### 1.7 Solicitar Redefinição de Senha
+
+`POST /api/reset-password`  
+**Permissão:** Público
+
+**Entrada:**
+
+```json
+{
+  "email": "joao@email.com"
+}
+```
+
+**Saída (201 Created):**
+
+```json
+{
+  "detail": "Solicitação de redefinição de senha enviada."
+}
+```
+
+---
+
+### 1.8 Verificar Token de Redefinição
+
+`GET /api/reset-password?token=<token>`  
+**Permissão:** Público
+
+**Entrada (query param):** `token` (obrigatório)  
+**Saída (200 OK) – token válido:**
+
+```json
+{
+  "message": "Token válido. Prossiga para a alteração de senha."
+}
+```
+
+**Erros:** `400` (token inválido/expirado) ou `404` (não encontrado).
+
+---
+
+### 1.9 Redefinir Senha
+
+`POST /api/reset-password?token=<token>`  
+**Permissão:** Público
+
+**Entrada (JSON):**
+
+```json
+{
+  "nova_senha": "novaSenha123"
+}
+```
+
+**Saída (200 OK):**
+
+```json
+{
+  "success": "Senha alterada com sucesso!"
+}
+```
+
+---
+
+## 2. Ride Service
+
+**Descrição:**  
+Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) para recomendações e filtros inteligentes. Publica eventos no Kafka (`ride-events`) para criar salas de chat automaticamente.
+
+**Nota:** Todos os identificadores (`id`) são UUIDs (string no formato `550e8400-e29b-41d4-a716-446655440000`).
+
+---
+
+### 2.1 Caronas (Rides)
+
+#### 2.1.1 Listar Caronas
+
+`GET /api/ride/rides/`  
+**Permissão:** Autenticado  
+
+
+**Saída (200 OK):**
+
+```json
+[
+  {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "vehicle": "660e8400-e29b-41d4-a716-446655440001",
+    "origin": "Terminal Central",
+    "destination": "Aeroporto",
+    "start_time": "2026-06-25T10:00:00Z",
+    "expected_arrival": "2026-06-25T11:00:00Z",
+    "available_seats": 3,
+    "status": "pendente",
+    "price": "45.00"
+  }
+]
+```
+
+#### 2.1.2 Criar Carona
+
+`POST /api/ride/rides/`  
+**Permissão:** Motorista autenticado
+
+**Entrada:**
+
+```json
+{
+  "vehicle": "660e8400-e29b-41d4-a716-446655440001",
+  "origin": "Terminal Central",
+  "destination": "Aeroporto",
+  "start_time": "2026-06-25T10:00:00Z",
+  "expected_arrival": "2026-06-25T11:00:00Z",
+  "available_seats": 3,
+  "status": "pendente",
+  "price": "45.00"
+}
+```
+
+**Saída (201 Created):** mesmo objeto da listagem, com `id` preenchido.
+
+#### 2.1.3 Detalhe de Carona
+
+`GET /api/ride/rides/{id}/`  
+**Permissão:** Autenticado
+
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):** objeto da carona (mesmo formato da listagem).
+
+#### 2.1.4 Atualizar Carona
+
+`PATCH /api/ride/rides/{id}/`  
+**Permissão:** Motorista dono da carona
+
+**Entrada (parcial):**
+
+```json
+{
+  "status": "confirmada",
+  "available_seats": 2
+}
+```
+
+**Saída (200 OK):** objeto da carona atualizado.
+
+#### 2.1.5 Deletar Carona
+
+`DELETE /api/ride/rides/{id}/`  
+**Permissão:** Motorista dono
+
+**Entrada:** nenhum corpo.  
+**Saída:** `204 No Content` (sem corpo).
+
+---
+
+### 2.2 Recomendações com IA
+
+`GET /api/ride/rides/ai-recommendations/?user_id={uuid}&top_n=5`  
+**Permissão:** Autenticado
+
+**Entrada (query params):** `user_id` (obrigatório), `top_n` (opcional, padrão 5).  
+**Saída (200 OK):** array de caronas com campo extra `ai_reason`:
+
+```json
+[
+  {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "origin": "Terminal Central",
+    "destination": "Aeroporto",
+    "price": "45.00",
+    "ai_reason": "Rota similar ao seu histórico e motorista bem avaliado."
+  }
+]
+```
+
+---
+
+### 2.3 Filtro Inteligente com IA
+
+`POST /api/ride/rides/ai-filter/`  
+**Permissão:** Autenticado
+
+**Entrada:**
+
+```json
+{
+  "text": "Terminal Central para Shopping até 40 reais"
+}
+```
+
+**Saída (200 OK):**
+
+```json
+{
+  "filters_applied": {
+    "origin": "Terminal Central",
+    "destination": "Shopping",
+    "price_max": 40
+  },
+  "count": 3,
+  "results": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "origin": "Terminal Central",
+      "destination": "Shopping",
+      "price": "35.00"
+    }
+  ]
+}
+```
+
+---
+
+### 2.4 Veículos
+
+#### 2.4.1 Listar Veículos
+
+`GET /api/ride/vehicles/`  
+**Permissão:** Autenticado  
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):**
+
+```json
+[
+  {
+    "id": "660e8400-e29b-41d4-a716-446655440001",
+    "user": "550e8400-e29b-41d4-a716-446655440000",
+    "model": "Toyota Corolla",
+    "type_vehicle": "carro",
+    "color": "prata",
+    "plate": "ABC-1234",
+    "seats": 5
+  }
+]
+```
+
+#### 2.4.2 Criar Veículo
+
+`POST /api/ride/vehicles/`  
+**Permissão:** Motorista autenticado
+
+**Entrada:**
+
+```json
+{
+  "user": "550e8400-e29b-41d4-a716-446655440000",
+  "model": "Toyota Corolla",
+  "type_vehicle": "carro",
+  "color": "prata",
+  "plate": "ABC-1234",
+  "seats": 5
+}
+```
+
+**Saída (201 Created):** mesmo objeto do veículo com `id` preenchido.
+
+#### 2.4.3 Detalhe de Veículo
+
+`GET /api/ride/vehicles/{id}/`  
+**Permissão:** Autenticado  
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):** objeto do veículo.
+
+#### 2.4.4 Atualizar Veículo
+
+`PATCH /api/ride/vehicles/{id}/`  
+**Permissão:** Motorista dono
+
+**Entrada (parcial):**
+
+```json
+{
+  "color": "azul"
+}
+```
+
+**Saída (200 OK):** objeto do veículo atualizado.
+
+#### 2.4.5 Deletar Veículo
+
+`DELETE /api/ride/vehicles/{id}/`  
+**Permissão:** Motorista dono
+
+**Entrada:** nenhum corpo.  
+**Saída:** `204 No Content`.
+
+---
+
+### 2.5 Reservas
+
+#### 2.5.1 Listar Reservas
+
+`GET /api/ride/reservations/`  
+**Permissão:** Autenticado  
+**Entrada:** nenhum corpo (pode ter filtros por query, mas não documentado).  
+**Saída (200 OK):**
+
+```json
+[
+  {
+    "id": "770e8400-e29b-41d4-a716-446655440002",
+    "ride": "550e8400-e29b-41d4-a716-446655440000",
+    "passenger": "880e8400-e29b-41d4-a716-446655440003",
+    "requested_seats": 2,
+    "status": "pendente"
+  }
+]
+```
+
+#### 2.5.2 Criar Reserva
+
+`POST /api/ride/reservations/`  
+**Permissão:** Passageiro autenticado
+
+**Entrada:**
+
+```json
+{
+  "ride": "550e8400-e29b-41d4-a716-446655440000",
+  "passenger": "880e8400-e29b-41d4-a716-446655440003",
+  "requested_seats": 2,
+  "status": "pendente"
+}
+```
+
+**Saída (201 Created):** objeto da reserva com `id`.
+
+#### 2.5.3 Detalhe de Reserva
+
+`GET /api/ride/reservations/{id}/`  
+**Permissão:** Autenticado  
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):** objeto da reserva.
+
+#### 2.5.4 Atualizar Reserva (status)
+
+`PATCH /api/ride/reservations/{id}/`  
+**Permissão:** Motorista/passageiro conforme regra
+
+**Entrada (parcial):**
+
+```json
+{
+  "status": "confirmada"
+}
+```
+
+**Saída (200 OK):** objeto da reserva atualizado.
+
+#### 2.5.5 Deletar (Cancelar) Reserva
+
+`DELETE /api/ride/reservations/{id}/`  
+**Permissão:** Passageiro ou motorista
+
+**Entrada:** nenhum corpo.  
+**Saída:** `204 No Content`.
+
+---
+
+### 2.6 Avaliações
+
+#### 2.6.1 Listar Avaliações
+
+`GET /api/ride/ratings/`  
+**Permissão:** Autenticado  
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):**
+
+```json
+[
+  {
+    "id": "990e8400-e29b-41d4-a716-446655440004",
+    "reservation": "770e8400-e29b-41d4-a716-446655440002",
+    "evaluator": "880e8400-e29b-41d4-a716-446655440003",
+    "evaluator_name": "João",
+    "evaluated": "550e8400-e29b-41d4-a716-446655440000",
+    "evaluated_name": "Maria",
+    "score": 5
+  }
+]
+```
+
+#### 2.6.2 Criar Avaliação
+
+`POST /api/ride/ratings/`  
+**Permissão:** Autenticado
+
+**Entrada:**
+
+```json
+{
+  "reservation": "770e8400-e29b-41d4-a716-446655440002",
+  "evaluator": "880e8400-e29b-41d4-a716-446655440003",
+  "evaluated": "550e8400-e29b-41d4-a716-446655440000",
+  "score": 5
+}
+```
+
+**Saída (201 Created):** objeto da avaliação.
+
+#### 2.6.3 Detalhe de Avaliação
+
+`GET /api/ride/ratings/{id}/`  
+**Permissão:** Autenticado  
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):** objeto da avaliação.
+
+#### 2.6.4 Atualizar Avaliação
+
+`PATCH /api/ride/ratings/{id}/`  
+**Permissão:** Apenas se permitido (não implementado na prática)
+
+**Entrada (parcial):**
+
+```json
+{
+  "score": 4
+}
+```
+
+**Saída (200 OK):** objeto atualizado.
+
+#### 2.6.5 Deletar Avaliação
+
+`DELETE /api/ride/ratings/{id}/`  
+**Permissão:** Administrador ou criador  
+**Entrada:** nenhum corpo.  
+**Saída:** `204 No Content`.
+
+---
+
+### 2.7 Usuários Locais (sincronizados via Kafka)
+
+#### 2.7.1 Listar Usuários Locais
+
+`GET /api/ride/users/`  
+**Permissão:** Autenticado  
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):**
+
+```json
+[
+  {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "name": "João Silva",
+    "is_driver": true,
+    "average_rating": "4.5",
+    "warning_count": 0,
+    "suspension_until": null,
+    "is_suspended": false
+  }
+]
+```
+
+
+#### 2.7.2 Detalhe de Usuário Local
+
+`GET /api/ride/users/{id}/`  
+**Permissão:** Autenticado  
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):** objeto do usuário.
+
+#### 2.7.3 Atualizar Usuário Local
+
+`PATCH /api/ride/users/{id}/`  
+**Permissão:** Administrador
+
+**Entrada (parcial):**
+
+```json
+{
+  "name": "João da Silva"
+}
+```
+
+**Saída (200 OK):** objeto atualizado.
+
+#### 2.7.4 Deletar Usuário Local
+
+`DELETE /api/ride/users/{id}/`  
+**Permissão:** Administrador  
+**Entrada:** nenhum corpo.  
+**Saída:** `204 No Content`.
+
+---
+
+## 3. Chat Service
+
+**Descrição:**  
+Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que é o UUID da carona). Oferece endpoints REST para histórico e envio de mensagens, além de WebSocket para tempo real. As salas são criadas automaticamente quando a carona é confirmada (via Kafka) ou manualmente via endpoint.
+
+---
+
+### 3.1 Criar Sala de Chat
+
+`POST /api/chat/rooms/`  
+**Permissão:** Autenticado (motorista ou passageiro)
+
+**Entrada:**
+
+```json
+{
+  "carona_id": "550e8400-e29b-41d4-a716-446655440000",
+  "driver_id": "550e8400-e29b-41d4-a716-446655440000",
+  "passenger_ids": ["880e8400-e29b-41d4-a716-446655440003", "aa0e8400-e29b-41d4-a716-446655440005"]
+}
+```
+
+**Saída (201 Created):**
+
+```json
+{
+  "id": "bb0e8400-e29b-41d4-a716-446655440006",
+  "carona_id": "550e8400-e29b-41d4-a716-446655440000",
+  "ativo": true,
+  "criado_em": "2026-06-25T10:00:00Z"
+}
+```
+
+---
+
+### 3.2 Obter Detalhe da Sala
+
+`GET /api/chat/rooms/{carona_id}/`  
+**Permissão:** Autenticado (participante da carona)
+
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):** objeto da sala (igual ao criado).
+
+---
+
+### 3.3 Listar Mensagens
+
+`GET /api/chat/rooms/{carona_id}/messages/`  
+**Permissão:** Autenticado (participante)
+
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):**
+
+```json
+[
+  {
+    "id": "cc0e8400-e29b-41d4-a716-446655440007",
+    "usuario_id": "550e8400-e29b-41d4-a716-446655440000",
+    "usuario_nome": "João Silva",
+    "conteudo": "Olá, estou chegando!",
+    "data_envio": "2026-06-25T10:05:00Z"
+  }
+]
+```
+
+---
+
+### 3.4 Enviar Mensagem (REST)
+
+`POST /api/chat/rooms/{carona_id}/messages/`  
+**Permissão:** Autenticado (participante)
+
+**Entrada:**
+
+```json
+{
+  "usuario_id": "550e8400-e29b-41d4-a716-446655440000",
+  "conteudo": "Olá, estou chegando!"
+}
+```
+
+**Saída (201 Created):** mesmo objeto da mensagem (com `id` e `data_envio`).
+
+---
+
+### 3.5 WebSocket – Chat em Tempo Real
+
+`ws://<host>/ws/chat/{carona_id}/`  
+**Permissão:** Autenticado via query string `?usuario_id=<uuid>` (o token de autenticação não é validado neste middleware, apenas repassado para identificação).  
+**Recomendação:** O Kong deve validar o JWT antes de encaminhar.
+
+**Formato das mensagens (JSON):**
+
+**Enviar (cliente → servidor):**
+
+```json
+{
+  "message": "Olá, tudo bem?"
+}
+```
+
+**Receber (servidor → cliente):**
+
+```json
+{
+  "message": "Olá, tudo bem?",
+  "usuario_id": "550e8400-e29b-41d4-a716-446655440000",
+  "is_me": true/false,
+  "data_envio": "2026-06-25T10:06:00Z"
+}
+```
+
+**Códigos de fechamento:**  
+- `403` – não autorizado (permissão negada)
+
+---
+
+## 4. Notification Service
+
+**Descrição:**  
+Gerencia notificações dos usuários. As notificações são criadas internamente por consumidores Kafka que escutam tópicos de outros serviços (`ride_notifications`, `chat_notifications`, `user_notifications`, `user-events`). Os endpoints REST permitem listar e marcar como lidas.
+
+---
+
+### 4.1 Listar Notificações
+
+`GET /api/notifications/`  
+**Permissão:** Autenticado (JWT) – retorna apenas as do usuário logado.
+
+**Entrada:** nenhum corpo.  
+**Saída (200 OK):**
+
+```json
+[
+  {
+    "id": 1,
+    "user_id": "550e8400-e29b-41d4-a716-446655440000",
+    "message": "Nova mensagem de João no chat da carona X",
+    "service_origin": "chat",
+    "read": false,
+    "created_at": "2026-06-25T10:10:00Z"
+  }
+]
+```
+
+---
+
+### 4.2 Marcar Notificação como Lida
+
+`PATCH /api/notifications/{id}/read/`  
+**Permissão:** Autenticado (dono da notificação)
+
+**Entrada:** (sem corpo)  
+**Saída (200 OK):**
+
+```json
+{
+  "id": 1,
+  "user_id": "550e8400-e29b-41d4-a716-446655440000",
+  "message": "Nova mensagem de João no chat da carona X",
+  "service_origin": "chat",
+  "read": true,
+  "created_at": "2026-06-25T10:10:00Z"
+}
+```
+
+---
+
+## 5. Kong API Gateway
+
+**Descrição:**  
+Gateway de API baseado no Kong, responsável por rotear todas as requisições externas para os microsserviços internos. Ele atua como um ponto único de entrada, fornecendo funcionalidades de autenticação, rate limiting, logging, transformação de requisições/respostas e cache.
 
 **Entrada (Input):**
-- Requisições HTTP/HTTPS externas para endpoints específicos (ex: `/api/v1/rides`, `/api/v1/users`, `/api/v1/chat`).
+- Requisições HTTP/HTTPS externas para endpoints específicos (ex: `/api/ride/rides`, `/api/users`, `/api/chat`).
 - Headers de autenticação (JWT) para validação de acesso.
 - Corpo da requisição em JSON ou Form-Data.
 - Parâmetros de query string para filtros e paginação.
@@ -62,7 +859,7 @@ Headers: `Authorization: Bearer <token>`
 ```yaml
 - name: rides-service
   uris:
-    - /api/v1/rides
+    - /api/ride
   upstream_url: http://ride-service:8080
   plugins:
     - name: jwt
@@ -74,221 +871,53 @@ Headers: `Authorization: Bearer <token>`
         hour: 1000
 ```
 
+**Roteamento típico:**
+
+| Prefixo            | Serviço de Destino         |
+|--------------------|----------------------------|
+| `/api/register/`, `/api/login/`, `/api/profile/`, etc. | User Service |
+| `/api/ride/`       | Ride Service               |
+| `/api/chat/`       | Chat Service               |
+| `/api/notifications/` | Notification Service  |
+| `/ws/chat/`        | Chat Service (WebSocket)   |
+
+**Plugins aplicados:**  
+- `jwt` – validação de tokens  
+- `rate-limiting` – limites por minuto/hora  
+- `cors` – para requisições cross‑origin  
+- `request-transformer` – se necessário  
+
 ---
 
-## Ride Service
+## 6. Frontend Next.js
 
-**Descrição:** Microsserviço responsável por toda a lógica de negócio relacionada às corridas: criação, atualização de status (solicitada, aceita, em andamento, finalizada, cancelada), cálculo de distância e tarifa, matching entre passageiros e motoristas, e histórico de corridas.
+**Descrição:**  
+Aplicação front-end desenvolvida em Next.js que serve como interface principal para os usuários finais (motoristas e passageiros). Ela consome as APIs expostas pelo Kong API Gateway, fornecendo uma experiência rica e interativa para solicitação de caronas, acompanhamento em tempo real, gestão de perfil e histórico.
 
 **Entrada (Input):**
-- **POST /rides:** Dados para criar uma nova corrida.
-  ```json
-  {
-    "passenger_id": "uuid",
-    "pickup_location": {
-      "lat": -23.550520,
-      "lng": -46.633308
-    },
-    "dropoff_location": {
-      "lat": -23.560720,
-      "lng": -46.653310
-    },
-    "payment_method": "credit_card"
-  }
-  ```
-- **PUT /rides/{ride_id}/status:** Atualizar o status de uma corrida.
-  ```json
-  { "status": "accepted" }
-  ```
-- **GET /rides/{ride_id}:** Obter detalhes de uma corrida.
-- **GET /rides?passenger_id={id}&status={status}:** Listar corridas com filtros.
-- **POST /rides/{ride_id}/rate:** Avaliar uma corrida.
-  ```json
-  { "rating": 5, "comment": "Excelente viagem!" }
-  ```
+- Requisições HTTP (GET, POST, PUT, DELETE) para as rotas da aplicação, realizadas pelo navegador do usuário.
+- Dados de formulários (ex: login, cadastro, solicitação de carona).
+- Parâmetros de URL (ex: `?page=1&limit=10` para listagem de histórico).
+- Headers de autenticação (tokens JWT) para requisições autenticadas.
+- WebSocket para comunicação em tempo real (ex: chat).
 
 **Saída (Output):**
-- **Objeto Corrida:** Detalhes completos da corrida.
-- **Lista de Corridas:** Array de objetos Corrida para listagens.
-- **Status HTTP:** 201 (Created), 200 (OK), 400 (Bad Request), 404 (Not Found), etc.
+- Páginas HTML renderizadas (SSR/SSG) ou conteúdo JSON para chamadas de API internas (Next.js API Routes).
+- Arquivos estáticos (CSS, JavaScript, imagens).
+- Redirecionamentos (3xx) para rotas internas.
+- Notificações em tempo real via WebSocket.
 
-**Formato de Saída:**
 
-`GET /rides/{ride_id}` → 200 OK
+## 7. Ollama Service
 
-```json
-{
-  "id": "uuid",
-  "passenger_id": "uuid",
-  "driver_id": "uuid",
-  "pickup_location": { "lat": -23.550520, "lng": -46.633308 },
-  "dropoff_location": { "lat": -23.560720, "lng": -46.653310 },
-  "status": "in_progress",
-  "estimated_fare": 25.50,
-  "final_fare": 27.30,
-  "distance_km": 5.2,
-  "duration_min": 15,
-  "payment_method": "credit_card",
-  "created_at": "2026-06-23T10:00:00Z",
-  "updated_at": "2026-06-23T10:15:00Z"
-}
-```
-
----
-
-## User Service
-
-**Descrição:** Microsserviço central para gestão de usuários (passageiros e motoristas). Gerencia cadastro, autenticação (via JWT) e perfis. 
-
-**Entrada (Input):**
-- **POST /users/register:** Cadastro de um novo usuário.
-  ```json
-  {
-    "name": "Maria Oliveira",
-    "email": "maria@email.com",
-    "password": "senhaSegura123",
-    "phone": "+5511988888888",
-    "role": "driver",
-    "document": "12345678900",
-    "vehicle": {
-      "model": "Toyota Corolla",
-      "plate": "ABC-1234",
-      "color": "Prata"
-    }
-  }
-  ```
-- **POST /users/login:** Autenticação.
-  ```json
-  { "email": "maria@email.com", "password": "senhaSegura123" }
-  ```
-- **GET /users/{user_id}:** Obter perfil público.
-- **PUT /users/{user_id}:** Atualizar perfil (dados pessoais, veículo).
-- **POST /users/{user_id}/documents:** Upload de documentos.
-
-**Saída (Output):**
-- **Dados do Usuário:** Perfil completo (sem senha).
-- **Token JWT:** Para autenticação.
-- **Status HTTP:** 201 (Created), 200 (OK), 401 (Unauthorized), 403 (Forbidden), 404 (Not Found).
-
-**Formato de Saída:**
-
-`POST /users/login` → 200 OK
-
-```json
-{
-  "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
-  "user": {
-    "id": "uuid",
-    "name": "Maria Oliveira",
-    "email": "maria@email.com",
-    "role": "driver",
-    "phone": "+5511988888888",
-    "vehicle": {
-      "model": "Toyota Corolla",
-      "plate": "ABC-1234",
-      "color": "Prata"
-    }
-  }
-}
-```
-
----
-
-## Chat Service
-
-**Descrição:** Microsserviço responsável pela comunicação em tempo real entre passageiros e motoristas durante uma corrida. Gerencia salas de chat (criadas automaticamente com a corrida apos ser confirmada), envio e recebimento de mensagens e histórico de conversas.
-
-**Entrada (Input):**
-- **POST /chat/rides/{ride_id}/messages:** Enviar uma mensagem.
-  ```json
-  {
-    "sender_id": "uuid",
-    "message": "Estou chegando, aguarde um minuto."
-  }
-  ```
-- **GET /chat/rides/{ride_id}/messages:** Histórico de mensagens.
-  - Parâmetros: `?limit=50&offset=0`
-- **WebSocket /ws/chat/{ride_id}:** Conexão WebSocket para mensagens em tempo real (ativa apenas para a corrida em andamento).
-
-**Saída (Output):**
-- **Mensagem:** Objeto com dados da mensagem.
-- **Lista de Mensagens:** Array de objetos Mensagem.
-- **Eventos WebSocket:** Mensagens enviadas em tempo real para todos os participantes da sala.
-
-**Formato de Saída:**
-
-`POST /chat/rides/{ride_id}/messages` → 201 Created
-
-```json
-{
-  "id": "uuid",
-  "ride_id": "uuid",
-  "sender_id": "uuid",
-  "message": "Estou chegando, aguarde um minuto.",
-  "sent_at": "2026-06-23T10:10:00Z"
-}
-```
-
----
-
-## Notification Service
-
-**Descrição:** Microsserviço responsável por enviar notificações para os usuários, com base em eventos do sistema (ex: corrida aceita).
-
-**Entrada (Input):**
-- **POST /notifications/rides/{ride_id}/driver-assigned:** Notificar passageiro sobre motorista designado.
-  ```json
-  {
-    "passenger_id": "uuid",
-    "driver_name": "Maria Oliveira",
-    "driver_phone": "+5511988888888",
-    "estimated_arrival": 5
-  }
-  ```
-- **POST /notifications/rides/{ride_id}/status-changed:** Notificar sobre mudança de status.
-  ```json
-  {
-    "user_id": "uuid",
-    "status": "arrived",
-    "message": "O motorista chegou ao local de embarque."
-  }
-  ```
-- **POST /notifications/promotions:** Enviar promoção para um grupo de usuários.
-  ```json
-  {
-    "user_ids": ["uuid1", "uuid2"],
-    "title": "Corrida com 20% de desconto!",
-    "body": "Use o cupom DESCONTO20 na sua próxima corrida."
-  }
-  ```
-
-**Saída (Output):**
-- **Confirmação de Envio:** Indicação de sucesso ou falha no envio.
-- **Status HTTP:** 202 (Accepted), 400 (Bad Request), 500 (Internal Server Error).
-
-**Formato de Saída:**
-
-`POST /notifications/rides/{ride_id}/driver-assigned` → 202 Accepted
-
-```json
-{
-  "message": "Notification sent successfully",
-  "status": "queued",
-  "notification_id": "uuid"
-}
-```
-
----
-
-## Ollama Service
-
-**Descrição:** Microsserviço que integra com o Ollama para fornecer capacidades de IA generativa. 
+**Descrição:**  
+Microsserviço que integra com o Ollama para fornecer capacidades de IA generativa. Utilizado pelo Ride Service para gerar recomendações personalizadas e extrair filtros inteligentes a partir de linguagem natural.
 
 **Entrada (Input):**
 - **POST /ollama/generate:** Enviar um prompt para o modelo de IA.
   ```json
   {
-    "model": "llama3",
+    "model": "llama3.2:3b",
     "prompt": "Gere uma mensagem automática para um passageiro informando que estou a 5 minutos de distância.",
     "context": { "driver_name": "João", "eta": 5 }
   }
@@ -296,7 +925,7 @@ Headers: `Authorization: Bearer <token>`
 - **POST /ollama/chat:** Enviar uma mensagem para um modelo conversacional (com histórico).
   ```json
   {
-    "model": "llama3",
+    "model": "llama3.2:3b",
     "messages": [
       { "role": "system", "content": "Você é um assistente de suporte." },
       { "role": "user", "content": "Meu motorista está demorando." }
@@ -315,21 +944,34 @@ Headers: `Authorization: Bearer <token>`
 ```json
 {
   "response": "Olá! Estou a apenas 5 minutos de distância. Por favor, aguarde.",
-  "model": "llama3",
+  "model": "llama3.2:3b",
   "created_at": "2026-06-23T10:20:00Z"
+}
+```
+
+`POST /ollama/chat` → 200 OK
+
+```json
+{
+  "message": {
+    "role": "assistant",
+    "content": "Entendo sua preocupação. O motorista pode estar enfrentando trânsito. Recomendo aguardar mais alguns minutos."
+  },
+  "model": "llama3.2:3b",
+  "created_at": "2026-06-23T10:21:00Z"
 }
 ```
 
 ---
 
-## Grafana Service
+## 8. Grafana Service
 
-**Descrição:** Serviço de monitoramento e observabilidade, baseado no Grafana, que consome métricas, logs e traces dos microsserviços (via Prometheus). Fornece dashboards interativos para monitoramento da saúde do sistema e performance.
+**Descrição:**  
+Serviço de monitoramento e observabilidade, baseado no Grafana, que consome métricas, logs e traces dos microsserviços (via Prometheus). Fornece dashboards interativos para monitoramento da saúde do sistema e performance.
 
 **Entrada (Input):**
 - **Coleta Automática:** Métricas (Prometheus) e Logs (Loki) são enviados pelos microsserviços.
 - **Consultas:** Requisições HTTP (GET) para endpoints da API do Grafana (para dashboards embutidos, se necessário).
-  - Ex: `GET /api/dashboards/uid/{uid}`
 
 **Saída (Output):**
 - **Dashboards:** Painéis interativos com gráficos, alertas e logs.
@@ -345,16 +987,21 @@ Headers: `Authorization: Bearer <token>`
   "dashboard": {
     "title": "Ride Service Metrics",
     "uid": "rides-dashboard",
-    "panels": [ ... ],
+    "panels": [
+      {
+        "id": 1,
+        "title": "Total de Caronas",
+        "type": "stat",
+        "targets": [ { "expr": "rides_total" } ]
+      }
+    ],
     "tags": ["rides", "microservices"]
   },
   "meta": { "url": "/d/rides-dashboard" }
 }
 ```
 
-
-
-
+---
 
 
 
