@@ -1018,7 +1018,6 @@ A **RaijMobi** é uma plataforma completa de mobilidade urbana que conecta passa
 
 | Serviço/Componente | Repositório |
 |-------------------|-------------|
-| Front-end (PWA)   | [RAIJMOBI-PWA](https://github.com/raijmobi-system/RAIJMOBI-PWA) |
 | Front-end (Next.js) | [RAIJMOBI-FRONT](https://github.com/raijmobi-system/RAIJMOBI-FRONT) |
 | API Gateway (Kong) | [RaijMobi-Kong-Api-Gateway](https://github.com/raijmobi-system/RaijMobi-Kong-Api-Gateway) |
 | Ride Service      | [RaijMobi-Ride-Service](https://github.com/raijmobi-system/RaijMobi-Ride-Service) |
@@ -1037,8 +1036,8 @@ A **RaijMobi** é uma plataforma completa de mobilidade urbana que conecta passa
 - **Front-end**: Next.js.
 - **API Gateway**: Kong (com plugins de autenticação JWT, rate limiting, logging, CORS).
 - **Comunicação**: REST e WebSocket (chat em tempo real e atualização de localização).
-- **Autenticação**: JWT (JSON Web Tokens) emitido pelo **User Service**.
-- **Observabilidade**: Grafana + Prometheus (métricas) + Loki (logs) + Tempo (tracing distribuído).
+- **Autenticação**: JWT (JSON Web Tokens) emitido pelo **User Service** + google Auth.
+- **Observabilidade**: Grafana + Prometheus (métricas).
 - **Mensageria**: Kafka (comunicação assíncrona entre serviços).
 - **Loggin**: Django easy-audit.
 
@@ -1046,7 +1045,7 @@ A **RaijMobi** é uma plataforma completa de mobilidade urbana que conecta passa
 
 | Serviço | Responsabilidades | Tecnologias |
 |---------|-------------------|-------------|
-| **Ride Service** | Ciclo de vida das corridas, cálculo de tarifas, matching motorista-passageiro, geolocalização. | Django|
+| **Ride Service** | Ciclo de vida das corridas, tarifas, matching motorista-passageiro, geolocalização. | Django|
 | **User Service** | Cadastro, login, perfis de usuário, documentos e veículos, emissão de JWT. | Django, Google Auth |
 | **Chat Service** | Mensagens em tempo real durante a corrida, salas por corrida, histórico de mensagens. | Django, Kafka|
 | **Notification Service** | Envio de notificações | Django |
@@ -1068,7 +1067,6 @@ A **RaijMobi** é uma plataforma completa de mobilidade urbana que conecta passa
 ### Pré-requisitos
 
 - **Docker** e **Docker Compose** (versão 2.0+)
-- **Node.js 18+** (para desenvolvimento local do front-end, caso não use containers)
 - **Git**
 - Portas disponíveis: `3000`, `3001`, `8000`, `8001`, `5432`, `6379`, `15672`, `9090`, `3001` (Grafana).
 
@@ -1270,7 +1268,7 @@ O RaijMobi oferece uma plataforma que permite:
    - **Kanban complementar**: quadro com colunas (Backlog, Em análise, Em desenvolvimento, Em teste, Concluído) para visualizar fluxo, limitar WIP e identificar gargalos.
 
 4. **Detalhamento de Funcionalidades e Backlog**  
-   - Elaboração de **histórias de usuário**, **requisitos funcionais/não funcionais** e **regras de negócio** (ex: RN01 – definição de perfil no primeiro acesso; RN11 – consistência transacional entre operação e log de auditoria).  
+   - Elaboração de **histórias de usuário**, **requisitos funcionais/não funcionais** e **regras de negócio**.  
    - Priorização em níveis: *Obrigatório*, *Importante*, *Desejável*.
 
 5. **Modelagem de Dados e Diagramas**  
@@ -1287,12 +1285,8 @@ O RaijMobi oferece uma plataforma que permite:
 
 ---
 
-## Experiências e Lições Aprendidas (mencionadas ou implícitas)
+## Experiências e Lições Aprendidas 
 
-- **Importância da consistência transacional**: a RN11 exige que o log de auditoria seja salvo na **mesma transação** da operação original, garantindo que ou ambas persistem ou nenhuma. Isso impõe desafios de performance e require cuidado com rollbacks.
-- **Privacidade e segurança**: os logs contêm dados sensíveis em JSON, portanto o acesso deve ser restrito a administradores.
-- **Desempenho da auditoria**: cada operação auditada gera uma inserção extra, o que pode adicionar latência – sugeriu-se avaliar filas assíncronas (Kafka) em alta carga.
-- **Retenção de dados**: não há política automática de expurgo, sendo recomendado arquivamento periódico para evitar crescimento ilimitado da tabela de eventos.
 - **Benefícios do Kanban**: a visualização contínua e o limite de WIP ajudaram a evitar sobrecarga e a identificar rapidamente tarefas bloqueadas, melhorando a fluidez do desenvolvimento.
 - **Adaptabilidade**: mudanças de prioridade (ex: novas regras de negócio) são facilmente refletidas no quadro Kanban, enquanto o Scrum oferece estrutura para entregas regulares.
 - **Tecnologias escolhidas**: a combinação de Django REST Framework + Next.js + Kong + Kafka mostrou-se adequada para escalabilidade, mas exige integração cuidadosa entre os serviços.
@@ -1319,7 +1313,7 @@ A arquitetura do RaijMobi foi projetada com base em **microsserviços**, orquest
 
 ### 2.2. Segurança e Controle de Acesso
 - O **Kong API Gateway** centraliza a autenticação via JWT, rate limiting, logging e CORS, garantindo um ponto único de controle de segurança e reduzindo a complexidade de implementação em cada serviço.
-- A auditoria transversal, com registro imutável de operações críticas, é implementada como uma camada que intercepta eventos nos serviços, garantindo rastreabilidade e conformidade.
+
 
 ### 2.3. Manutenibilidade e Evolução
 - A separação em domínios de negócio facilita a manutenção, testes e evolução independente. Por exemplo, o **Chat Service** pode ser atualizado sem afetar o **Ride Service**, desde que as interfaces (contratos) sejam respeitadas.
@@ -1343,7 +1337,7 @@ O **Modelo C4** (Contexto, Containers, Componentes e Código) é uma abordagem d
 
 Neste nível, o sistema é visto como uma caixa preta que interage com atores externos e outros sistemas. O diagrama de contexto mostra:
 
-- **Atores**: Usuário (passageiro/motorista) e Administrador.
+- **Atores**: Usuário (passageiro/motorista).
 - **Sistemas externos**: Ollama API (modelo de IA), Serviço de E-mail (SMTP).
 - **Sistema RaijMobi**: representado como uma única entidade que oferece funcionalidades de mobilidade.
 
@@ -1354,7 +1348,6 @@ C4Context
   title Diagrama de Contexto - Sistema RaijMobi
 
   Person(usuario, "Usuário", "Passageiro ou Motorista")
-  Person(admin, "Administrador", "Gerencia o sistema e visualiza auditoria")
 
   System(raijmobi, "Sistema RaijMobi", "Plataforma de compartilhamento de caronas que conecta motoristas e passageiros")
 
@@ -1362,7 +1355,6 @@ C4Context
   System_Ext(email, "Serviço de E-mail", "SMTP / SendGrid")
 
   Rel(usuario, raijmobi, "Acessa e utiliza", "HTTPS")
-  Rel(admin, raijmobi, "Acessa para monitoramento e administração", "HTTPS")
   Rel(raijmobi, ollama, "Envia prompts e recebe respostas", "HTTP")
   Rel(raijmobi, email, "Envia e-mails transacionais", "SMTP")
 ```
@@ -1491,27 +1483,6 @@ C4Component
 
 ---
 
-### 3.4. Benefícios do Uso do Modelo C4 no Projeto
-
-- **Comunicação eficiente**: cada nível atende a diferentes audiências (stakeholders, arquitetos, desenvolvedores), evitando ruídos e garantindo que todos compartilhem a mesma visão.
-- **Documentação viva**: os diagramas podem ser atualizados à medida que o sistema evolui, servindo como fonte única de verdade.
-- **Rastreabilidade**: os níveis superiores (Contexto e Containers) fornecem uma visão macro, enquanto os inferiores (Componentes e Código) permitem análise detalhada, facilitando a localização de defeitos e a análise de impacto.
-- **Suporte à governança**: a estrutura clara facilita a definição de padrões de desenvolvimento, políticas de segurança e diretrizes de implantação.
-
-
-
-
-
-
-
-
-
-
-Com base em toda a documentação gerada anteriormente (diagramas C4, descrição de serviços, justificativas e regras de negócio), apresento a seguir as **Visões Arquiteturais** do sistema RaijMobi, seguindo o modelo de **4+1 Views** (ou similar), com foco específico nas visões **Funcional** e **de Desenvolvimento**.
-
----
-
-
 
 
 # Visões arquiteturais: funcionais e desenvolvimento.
@@ -1611,35 +1582,14 @@ sequenceDiagram
 ### 2.1. Objetivo
 Descreve a organização do código, estrutura de diretórios, padrões de projeto e práticas de build/deploy.
 
-### 2.2. Estrutura de Diretórios (Monorepo)
-```
-raijmobi-monorepo/
-├── .github/                         # CI/CD (GitHub Actions)
-├── docker-compose.yml
-├── .env.example
-├── frontend/                        # Next.js (PWA)
-│   ├── public/
-│   ├── src/app/                     # App Router, API routes, dashboards, auth
-│   ├── src/components/
-│   ├── src/services/                # Clientes HTTP para consumir APIs via Kong
-│   └── package.json
-├── services/
-│   ├── user-service/                # Django (accounts, auth, audit)
-│   ├── ride-service/                # Django (rides, matching, geolocation)
-│   ├── chat-service/                # Django + Channels (chat, consumers)
-│   ├── notification-service/        # Django (notifications, Kafka consumers)
-│   ├── ollama-service/              # Python/Flask (integração com Ollama)
-│   └── grafana/                     # Provisionamento de dashboards
-└── kong/                            # Configuração do Kong (scripts, plugins, kong.yml)
-```
 
-### 2.3. Organização de Camadas (por Serviço)
+### 2.2. Organização de Camadas (por Serviço)
 - **Apresentação**: Views/ViewSets (REST) e WebSocket consumers.
 - **Negócio**: Lógica de validações, regras de negócio, orquestração.
 - **Persistência**: Models, ORM Django, repositórios (padrão Repository).
 - **Integração**: Kafka producers/consumers, HTTP clients (geolocalização, etc.).
 
-### 2.4. Padrões de Projeto Utilizados
+### 2.3. Padrões de Projeto Utilizados
 | Padrão | Aplicação |
 | :--- | :--- |
 | API Gateway | Kong centraliza autenticação, rate limiting, roteamento |
@@ -1650,49 +1600,15 @@ raijmobi-monorepo/
 | Auditoria Transversal | Middleware e mixins para logs imutáveis |
 | Containerização | Docker e Docker Compose |
 
-### 2.5. Gerenciamento de Dependências e Build
+### 2.4. Gerenciamento de Dependências e Build
 - Python: `requirements.txt` por serviço.
-- Node.js: `package.json` no frontend.
 - CI/CD: GitHub Actions com testes, build de imagens e deploy automático.
 
-### 2.6. Boas Práticas
-- Testes unitários e de integração (pytest).
-- Versionamento de API (`/api/v1/`).
-- Documentação Swagger/OpenAPI gerada automaticamente.
-- Logs estruturados em JSON para Loki/Grafana.
 
-### 2.7. Diagrama de Camadas de um Microsserviço (ex: Ride Service)
-```mermaid
-flowchart TB
-    subgraph "Microsserviço (ex: Ride Service)"
-        direction TB
-        A["Camada de Apresentação (REST Controllers / WebSocket Consumers)"]
-        B["Camada de Negócio (Service Layer, Validações, Regras de Negócio)"]
-        C["Camada de Persistência (Repositories, Django ORM, Models)"]
-        D["Camada de Integração (Kafka Producers/Consumers, HTTP Clients)"]
-        A -->|Chama| B
-        B -->|Persiste e Consulta| C
-        B -->|Publica/Consome Eventos e Chama APIs Externas| D
-        C -->|Leitura/Escrita| E[(PostgreSQL)]
-        D -->|Produz/Consome| F[Kafka]
-        D -->|Requisições HTTP| G["APIs Externas (ex: Geolocalização)"]
-    end
-    subgraph "Infraestrutura Compartilhada"
-        H["API Gateway (Kong)"]
-        I["Redis (Cache/Sessões)"]
-        J["Prometheus + Grafana"]
-    end
-    A -->|Recebe requisições via| H
-    B -->|Armazena cache| I
-    B -.->|Expõe métricas| J
-    D -.->|Expõe métricas| J
-    C -.->|Expõe métricas| J
-```
 
 ---
 
-## 3. Diagramas de Fluxo Complementares (Corrigidos)
-
+## 3. Diagramas de Fluxo Complementares 
 ### 3.1. Fluxo de Dados Geral (Nível Macro)
 ```mermaid
 flowchart LR
@@ -2083,13 +1999,3 @@ flowchart TD
     G --> H["Atualizar tabela de notificações"]
     H --> I["Retornar confirmação"]
 ```
-
----
-
-## 4. Conclusão
-Este documento consolida as visões arquiteturais (funcional e de desenvolvimento) e os diagramas de fluxo do sistema RaijMobi. Ele serve como referência completa para desenvolvedores, arquitetos e stakeholders, garantindo alinhamento sobre como o sistema opera e como está estruturado. Os diagramas Mermaid estão corrigidos para renderização em plataformas como GitHub e GitLab.
-
----
-
-**Autor:** Equipe RaijMobi  
-**Data:** Junho de 2026
