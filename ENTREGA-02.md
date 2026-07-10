@@ -1,3 +1,4 @@
+
 # Descrição Detalhada dos Serviços
 
 ---
@@ -335,6 +336,86 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 **Saída:** `204 No Content` (sem corpo).
 
 ---
+## 2.1.6 Filtros Disponíveis (Sem IA) – Listagem de Caronas
+
+O endpoint `GET /api/ride/rides/` suporta um conjunto rico de filtros via **query parameters**, permitindo refinar a listagem de caronas sem a necessidade de IA. Esses filtros são aplicados automaticamente pelo `RideFilter` e complementam as opções de busca e ordenação.
+
+---
+
+### Parâmetros de Filtro
+
+A tabela abaixo lista todos os parâmetros aceitos, seus tipos, operadores de comparação e exemplos.
+
+| Parâmetro              | Tipo            | Operador (lookup) | Descrição                                                                 | Exemplo de uso                          |
+|------------------------|-----------------|-------------------|---------------------------------------------------------------------------|------------------------------------------|
+| `origin`               | string          | `icontains`       | Busca no campo `origin` (cidade, estado ou descrição).                    | `?origin=Centro`                         |
+| `destination`          | string          | `icontains`       | Busca no campo `destination` (cidade, estado ou descrição).               | `?destination=Aeroporto`                 |
+| `origin_city`          | string          | `icontains`       | Filtra especificamente pelo campo `origin__city`.                         | `?origin_city=São Paulo`                 |
+| `destination_city`     | string          | `icontains`       | Filtra especificamente pelo campo `destination__city`.                    | `?destination_city=Campinas`             |
+| `origin_state`         | string          | `iexact`          | Filtra pelo estado (UF) de origem (exato, insensível a maiúsculas).       | `?origin_state=SP`                       |
+| `destination_state`    | string          | `iexact`          | Filtra pelo estado (UF) de destino (exato, insensível).                   | `?destination_state=RJ`                  |
+| `status`               | string (choice) | `exact`           | Filtra pelo status da carona (pendente, confirmada, etc.).                | `?status=pendente`                       |
+| `driver`               | UUID            | `exact`           | Filtra caronas de um motorista específico (pelo ID do usuário).           | `?driver=550e8400-...`                   |
+| `price_min`            | decimal         | `gte`             | Preço mínimo (inclusive).                                                 | `?price_min=10.00`                       |
+| `price_max`            | decimal         | `lte`             | Preço máximo (inclusive).                                                 | `?price_max=50.00`                       |
+| `available_seats_min`  | integer         | `gte`             | Vagas disponíveis mínimas (inclusive).                                    | `?available_seats_min=2`                 |
+| `available_seats_max`  | integer         | `lte`             | Vagas disponíveis máximas (inclusive).                                    | `?available_seats_max=4`                 |
+| `start_time_after`     | datetime (ISO)  | `gte`             | Caronas com horário de saída **após** esta data/hora.                     | `?start_time_after=2026-07-10T08:00:00Z` |
+| `start_time_before`    | datetime (ISO)  | `lte`             | Caronas com horário de saída **antes** desta data/hora.                   | `?start_time_before=2026-07-10T12:00:00Z` |
+| `vehicle_type`         | string (choice) | `exact`           | Tipo de veículo (`carro` ou `moto`).                                      | `?vehicle_type=carro`                    |
+| `vehicle_model`        | string          | `icontains`       | Modelo do veículo (busca parcial, insensível a maiúsculas).               | `?vehicle_model=Corolla`                 |
+| `vehicle_seats_min`    | integer         | `gte`             | Número mínimo de assentos do veículo.                                     | `?vehicle_seats_min=4`                   |
+
+> **Nota:** Os campos `origin` e `destination` no modelo `Ride` são `JSONField`, contendo chaves como `city`, `state`, `description`. Os filtros `origin_city`, `origin_state` e `destination_city`, `destination_state` são **recomendados** para buscas mais precisas.
+
+---
+
+### Filtros de Pesquisa e Ordenação
+
+Além dos filtros acima, o endpoint também suporta:
+
+- **Busca textual** (`?search=`):  
+  Pesquisa nos campos `origin`, `destination` e `vehicle__model` (via `SearchFilter`).  
+  Exemplo: `?search=Terminal` retorna caronas cuja origem, destino ou modelo do veículo contenham a palavra "Terminal".
+
+- **Ordenação** (`?ordering=`):  
+  Permite ordenar por `price`, `start_time` ou `available_seats`. Para ordem decrescente, prefixe com `-`.  
+  Exemplos:  
+  - `?ordering=price` (menor preço primeiro)  
+  - `?ordering=-start_time` (mais recentes primeiro)  
+  - `?ordering=start_time,price` (ordenação múltipla)
+
+---
+
+### Exemplos de Uso Combinado
+
+1. **Caronas de São Paulo para Campinas, a partir de R$ 20, com pelo menos 2 vagas, apenas carros:**
+
+```
+GET /api/ride/rides/?origin_state=SP&destination_city=Campinas&price_min=20&available_seats_min=2&vehicle_type=carro
+```
+
+2. **Caronas que saem após 10/07/2026, status confirmada, ordenadas por preço crescente:**
+
+```
+GET /api/ride/rides/?status=confirmada&start_time_after=2026-07-10T00:00:00Z&ordering=price
+```
+
+3. **Busca por "Aeroporto" na origem ou destino, e que tenham até 30 reais:**
+
+```
+GET /api/ride/rides/?search=Aeroporto&price_max=30
+```
+
+
+
+---
+
+### Observações Finais
+
+- Todos os filtros são opcionais e podem ser combinados livremente.
+- Os filtros com IA (`ai-filter`) descritos na seção 2.3 **não substituem** estes parâmetros; eles geram automaticamente uma combinação de filtros a partir de linguagem natural, mas o resultado final é aplicado sobre o mesmo conjunto de filtros listados acima.
+
 
 ### 2.2 Recomendações com IA
 
@@ -667,6 +748,65 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 
 ---
 
+
+### 2.8 Pagamentos e Devoluções
+
+**Descrição:**  
+Gerencia o fluxo de pagamento das reservas utilizando **Stripe** como provedor. Os passageiros podem pagar pelas vagas solicitadas, e o sistema oferece reembolso automático em caso de cancelamento.
+
+---
+
+#### 2.8.1 Criar Payment Intent
+
+`POST /api/ride/payment/create-sheet/`  
+**Permissão:** Autenticado (passageiro)
+
+**Entrada (JSON):**
+
+```json
+{
+  "reservation_id": "770e8400-e29b-41d4-a716-446655440002"
+}
+```
+
+**Saída (200 OK):**
+
+```json
+{
+  "paymentIntent": "pi_...",
+  "ephemeralKey": "ek_...",
+  "customer": "cus_...",
+  "publishableKey": "pk_test_..."
+}
+```
+
+Esses parâmetros devem ser utilizados no frontend com o **Stripe PaymentSheet** para finalizar o pagamento.
+
+---
+
+#### 2.8.2 Fluxo de Pagamento
+
+1. O passageiro cria uma reserva (status `pendente`).
+2. O passageiro solicita os parâmetros de pagamento via endpoint `/create-sheet/`.
+3. O frontend utiliza o **Stripe PaymentSheet** para capturar os dados de pagamento e confirmar o intent.
+4. Após a confirmação bem‑sucedida, o frontend **deve atualizar o status da reserva para `confirmada`** (via `PATCH /api/ride/reservations/{id}/` com `{"status": "confirmada"}`).  
+
+
+---
+
+#### 2.8.3 Devolução (Reembolso)
+
+O reembolso é acionado **automaticamente** nos seguintes cenários:
+
+- **Cancelamento de uma carona (`Ride`)**: quando uma carona com reservas confirmadas é cancelada (status alterado para `cancelada`), todas as reservas confirmadas associadas têm seu `stripe_payment_intent_id` utilizado para solicitar o reembolso via Stripe.
+- **Cancelamento de uma reserva confirmada**: se o passageiro ou motorista cancelar uma reserva que já estava `confirmada`, o reembolso também é solicitado.
+
+O sistema utiliza o método `StripePaymentService.refund_payment(payment_intent_id)` para realizar o estorno. O `payment_intent_id` é **armazenado na reserva** no momento da criação do PaymentIntent (campo a ser adicionado ao modelo `Reservation`).
+
+
+---
+
+
 ## 3. Chat Service
 
 **Descrição:**  
@@ -889,23 +1029,114 @@ Gateway de API baseado no Kong, responsável por rotear todas as requisições e
 
 ---
 
-## 6. Frontend Next.js
+
+## 6. Aplicação Frontend (Next.js)
 
 **Descrição:**  
-Aplicação front-end desenvolvida em Next.js que serve como interface principal para os usuários finais (motoristas e passageiros). Ela consome as APIs expostas pelo Kong API Gateway, fornecendo uma experiência rica e interativa para solicitação de caronas, acompanhamento em tempo real, gestão de perfil e histórico.
+A aplicação front-end é desenvolvida em **Next.js** e serve como a interface principal para os usuários (passageiros e motoristas). Ela consome as APIs expostas pelo **Kong API Gateway**, gerencia a autenticação, mantém o estado da aplicação e oferece uma experiência interativa, com suporte a WebSocket para chat em tempo real e notificações em tela. **Atualmente, o projeto encontra-se em fase inicial de desenvolvimento**, com as funcionalidades básicas implementadas e outras planejadas para versões futuras.
 
-**Entrada (Input):**
-- Requisições HTTP (GET, POST, PUT, DELETE) para as rotas da aplicação, realizadas pelo navegador do usuário.
-- Dados de formulários (ex: login, cadastro, solicitação de carona).
-- Parâmetros de URL (ex: `?page=1&limit=10` para listagem de histórico).
-- Headers de autenticação (tokens JWT) para requisições autenticadas.
-- WebSocket para comunicação em tempo real (ex: chat).
+---
 
-**Saída (Output):**
-- Páginas HTML renderizadas (SSR/SSG) ou conteúdo JSON para chamadas de API internas (Next.js API Routes).
-- Arquivos estáticos (CSS, JavaScript, imagens).
-- Redirecionamentos (3xx) para rotas internas.
-- Notificações em tempo real via WebSocket.
+### 6.1 Arquitetura e Padrões (Estado Atual e Planejado)
+
+- **Renderização Híbrida (SSR/SSG/CSR):** O projeto utiliza componentes de servidor e cliente conforme a necessidade. Páginas como a inicial e perfil são renderizadas no cliente (CSR), enquanto futuramente páginas de listagem poderão usar SSR para SEO.
+- **Comunicação com Backend:** O frontend consome as APIs diretamente do **Kong API Gateway** por meio de chamadas `fetch` no lado do cliente. **Não há, no momento, uma camada BFF (Backend for Frontend) com Next.js API Routes**; essa camada está planejada para abstrair chamadas a múltiplos microsserviços e agregar dados.
+- **Gerenciamento de Estado:** Atualmente, o estado é gerenciado com **React Context API** e hooks nativos (`useState`, `useReducer`). Bibliotecas como React Query ou Zustand **não estão implementadas**; sua adoção será avaliada futuramente para otimizar caching e sincronização.
+- **Armazenamento de Tokens:** Os tokens JWT (`access`, `refresh`) são armazenados em **memória** (estado da aplicação) e/ou **localStorage** para persistência entre recarregamentos. O uso de cookies HttpOnly para maior segurança está em estudo para versões futuras.
+- **Comunicação em Tempo Real:** A aplicação se conecta ao **Chat Service** via WebSocket (`wss://<host>/ws/chat/{ride_id}/`) para mensagens instantâneas. Um hook customizado gerencia a conexão, reconexão automática e status de digitação.
+
+---
+
+### 6.2 Principais Rotas e Funcionalidades (Estado Atual)
+
+
+| Rota (URL)          | Página/Funcionalidade                           | Requer Autenticação |
+|---------------------|-------------------------------------------------|---------------------|
+| `/`                 | Página inicial com busca rápida de caronas      | Não                 |
+| `/chat`             | Lista ou entrada para salas de chat             | Sim                 |
+| `/history`          | Histórico de viagens do usuário                 | Sim                 |
+| `/my_location`      | Visualização e atualização de localização       | Sim                 |
+| `/profile`          | Perfil do usuário (visualização/edição básica)  | Sim                 |
+
+**Rotas planejadas (em desenvolvimento ou futuras):**  
+`/login`, `/register`, `/reset-password`, `/dashboard`, `/rides`, `/rides/[id]`, `/rides/create`, `/profile/vehicles`, `/reservations`, `/notifications`, `/admin/audit-logs`. Essas funcionalidades ainda não estão disponíveis na versão atual.
+
+---
+
+### 6.3 API Routes Internas (Backend for Frontend – Planejado)
+
+Atualmente, **não existem API Routes** no Next.js atuando como proxy. O frontend chama diretamente o Kong Gateway para todos os endpoints. Futuramente, a camada BFF poderá ser implementada para:
+
+- Centralizar chamadas a múltiplos serviços (ex: agregar dados do User Service e Ride Service).
+- Adicionar camadas de segurança, transformação de dados e tratamento de erros.
+- Gerenciar renovação de tokens e cookies de forma mais segura.
+
+---
+
+### 6.4 Fluxo de Autenticação e Sessão (Atual)
+
+1. **Login:** O usuário submete credenciais para o endpoint do Kong (`/api/login/`). O frontend recebe os tokens (`access`, `refresh`) e os armazena em `localStorage` ou em estado global.
+2. **Requisições Autenticadas:** O token de acesso é incluído no cabeçalho `Authorization: Bearer <token>` em todas as chamadas à API.
+3. **Renovação de Token:** Quando o token expira (resposta 401), o frontend tenta renová-lo usando o refresh token via `/api/token/refresh/`. Em caso de falha, o usuário é redirecionado para a tela de login.
+4. **Middleware de Proteção:** Rotas sensíveis são protegidas por um middleware que verifica a existência do token e redireciona para `/login` se ausente.
+
+---
+
+### 6.5 Componentes e Hooks (Implementados e Planejados)
+
+O projeto organiza seus componentes e hooks customizados nas pastas `components/` e `services/`. Exemplos incluem:
+
+- Hooks para autenticação (`useAuth`), chamadas à API, gerenciamento de WebSocket e notificações (ainda em desenvolvimento).
+- Componentes reutilizáveis para formulários, listagens, chat, etc.
+
+
+
+---
+
+### 6.6 Integração com WebSocket (Chat em Tempo Real)
+
+1. **Conexão:** O frontend estabelece conexão WebSocket com `wss://<domain>/ws/chat/{ride_id}/?usuario_id={uuid}` (o parâmetro identifica o usuário; o JWT é validado pelo Kong/Gateway).
+2. **Histórico:** Após conectar, é feita uma requisição REST para obter as últimas mensagens via `/api/chat/rooms/{carona_id}/messages/`.
+3. **Reconexão:** O hook de chat implementa retry com backoff exponencial para manter a conexão ativa.
+
+---
+
+### 6.7 PWA 
+
+Tornar a aplicação um PWA, permitindo instalação no dispositivo, funcionamento offline parcial e notificações push nativas. Essa configuração será implementada em versões posteriores.
+
+---
+
+### 6.8 Notificações (Push e em Tela)
+
+- **Notificações em Tela:** O sistema exibe toasts/alertas quando o usuário está com a aplicação aberta (ex: nova mensagem, confirmação de carona).
+- **Notificações Push Nativas:** **Não estão implementadas** atualmente, pois dependem de um Service Worker. Essa funcionalidade está no roadmap para quando o PWA for configurado.
+
+---
+
+### 6.9 Tratamento de Erros e Feedback
+
+- **Camada de API:** As chamadas `fetch` são encapsuladas em um cliente HTTP que trata erros de rede, timeout e códigos HTTP (401, 403, 404, 500), exibindo mensagens amigáveis ao usuário.
+- **Feedback Visual:** Utiliza-se componentes de toast (ex: `react-hot-toast`) para feedback instantâneo.
+- **Modo Offline:** Atualmente, não há suporte a cache offline além do que o navegador oferece nativamente. O planejamento futuro com PWA incluirá estratégias de cache para dados essenciais.
+
+---
+
+### 6.10 Fluxo de Solicitação de Carona (Exemplo – Funcionalidade Planejada)
+
+Embora o fluxo completo ainda não esteja implementado, o comportamento esperado é:
+
+1. Usuário acessa lista de caronas (futura rota `/rides`).
+2. Aplica filtros e seleciona uma carona.
+3. Clica em "Solicitar Vaga" → chama `POST /api/reservations/`.
+4. Em caso de sucesso, é redirecionado para o checkout (pagamento via Stripe) – integração com backend.
+5. Após pagamento confirmado, a reserva é atualizada para `confirmada`.
+6. O Chat Service cria automaticamente a sala de chat.
+7. Usuário acessa `/chat/{ride_id}` para conversar.
+
+
+
+---
 
 
 ## 7. Ollama Service
@@ -1003,18 +1234,15 @@ Serviço de monitoramento e observabilidade, baseado no Grafana, que consome mé
 
 ---
 
+## Manual de Ambiente 
 
-
-
-# Manual de Ambiente (A editar)
-
-
-
-## 1. Propósito do Sistema
+### 1. Propósito do Sistema
 
 A **RaijMobi** é uma plataforma completa de mobilidade urbana que conecta passageiros e motoristas, permitindo a solicitação de corridas, acompanhamento em tempo real, comunicação via chat, notificações push e monitoramento da saúde de todo o ecossistema. A arquitetura é baseada em **microsserviços** orquestrados por um **API Gateway** (Kong), garantindo escalabilidade, segurança e observabilidade.
 
-### Repositórios do Projeto
+### 2. Repositórios do Projeto
+
+Cada microsserviço possui seu próprio repositório e deve ser clonado e buildado individualmente:
 
 | Serviço/Componente | Repositório |
 |-------------------|-------------|
@@ -1029,163 +1257,118 @@ A **RaijMobi** é uma plataforma completa de mobilidade urbana que conecta passa
 
 ---
 
-## 2. Detalhes de Tecnologias
-
-### Arquitetura Geral
+### 3. Detalhes de Tecnologias (Geral)
 
 - **Front-end**: Next.js.
 - **API Gateway**: Kong (com plugins de autenticação JWT, rate limiting, logging, CORS).
-- **Comunicação**: REST e WebSocket (chat em tempo real e atualização de localização).
-- **Autenticação**: JWT (JSON Web Tokens) emitido pelo **User Service** + google Auth.
-- **Observabilidade**: Grafana + Prometheus (métricas).
-- **Mensageria**: Kafka (comunicação assíncrona entre serviços).
-- **Loggin**: Django easy-audit.
-
-### Microsserviços e Responsabilidades
-
-| Serviço | Responsabilidades | Tecnologias |
-|---------|-------------------|-------------|
-| **Ride Service** | Ciclo de vida das corridas, tarifas, matching motorista-passageiro, geolocalização. | Django|
-| **User Service** | Cadastro, login, perfis de usuário, documentos e veículos, emissão de JWT. | Django, Google Auth |
-| **Chat Service** | Mensagens em tempo real durante a corrida, salas por corrida, histórico de mensagens. | Django, Kafka|
-| **Notification Service** | Envio de notificações | Django |
-| **Ollama Service** | Interface com modelos de IA generativa (Llama3) para respostas automáticas e suporte. | Ollama API |
-| **Grafana Service** | Dashboards de monitoramento e alertas (pré-configurados). | Grafana, Prometheus |
-
-### Infraestrutura e Ferramentas de Apoio
-
-- **Containerização**: Docker / Docker Compose
-- **Banco de Dados**: PostgreSQL (armazenamento principal)
-- **Message Broker**: Kafka
-- **CI/CD**: GitHub Actions 
-- **Hospedagem/Cloud**: Qualquer provedor com suporte a containers (AWS ECS, GCP Cloud Run, Azure Container Instances, etc.)
+- **Comunicação**: REST e WebSocket.
+- **Autenticação**: JWT (JSON Web Tokens) emitido pelo **User Service** + Google Auth.
+- **Observabilidade**: Grafana + Prometheus + Loki.
+- **Mensageria**: Kafka (comunicação assíncrona).
+- **Banco de Dados**: PostgreSQL (cada serviço com seu próprio banco/schema).
 
 ---
 
-## 3. Instalação
+### 4. Pré-requisitos para Deploy
 
-### Pré-requisitos
+Antes de iniciar o deploy de qualquer microsserviço, certifique-se de que o ambiente possui:
 
-- **Docker** e **Docker Compose** (versão 2.0+)
-- **Git**
-- Portas disponíveis: `3000`, `3001`, `8000`, `8001`, `5432`, `6379`, `15672`, `9090`, `3001` (Grafana).
+- **Docker** (versão 20.10+) e **Docker Compose** (versão 2.0+) instalados.
+- **Git** para clonar os repositórios.
+- Portas disponíveis no host (mapeamento padronizado):
+  - `8000-8004` para os microsserviços (ex: Ride em `8004`, User em `8001`, etc.)
+  - `5432` para PostgreSQL (ou outras portas, se configurado)
+  - `9092` para Kafka
+  - `8001` para Kong Admin API, `8000` para Kong Proxy
+  - `3000` para o Frontend Next.js
+  - `3001` para Grafana
+  - `11434` para Ollama
 
-### Passo a Passo para Ambiente Local
+---
 
-1. **Clone o repositório principal** (ou todos os repositórios, conforme sua organização).  
-   Recomenda-se um monorepo com submódulos ou um repositório que agrupe todos os serviços via `docker-compose`. Exemplo:
+### 5. Passo a Passo para Deploy (Build por Microsserviço)
 
-   ```bash
-   git clone https://github.com/raijmobi-system/raijmobi-monorepo.git
-   cd raijmobi-monorepo
-   ```
+O deploy é realizado **entrando em cada diretório do microsserviço** e executando o build da imagem Docker, seguido pela inicialização dos containers.
 
-2. **Configure as variáveis de ambiente**  
-   Copie o arquivo de exemplo e ajuste:
+#### 5.1. Criar a Rede Compartilhada (Obrigatório)
 
-   ```bash
-   cp .env.example .env
-   ```
+Todos os microsserviços devem estar na mesma rede Docker para se comunicarem. Crie-a manualmente antes de qualquer deploy:
 
-   Edite `.env` com os seguintes valores obrigatórios:
-
-   ```ini
-   # Segredos e chaves
-   JWT_SECRET=your_super_secret_key
-   FCM_SERVER_KEY=your_firebase_server_key
-
-   # Banco de dados (Padrão)
-   DB_USER=postgres
-   DB_PASSWORD=postgres
-   DB_NAME=mobilidade
-   DB_HOST=postgres
-   DB_PORT=5432
-
-   # Redis
-   REDIS_HOST=redis
-   REDIS_PORT=6379
-
-   # RabbitMQ
-   RABBITMQ_HOST=rabbitmq
-   RABBITMQ_PORT=5672
-
-   # Ollama
-   OLLAMA_BASE_URL=http://ollama:11434
-
-   # Kong
-   KONG_DATABASE=postgres
-   KONG_PG_HOST=postgres
-   KONG_PG_USER=postgres
-   KONG_PG_PASSWORD=postgres
-   KONG_PG_DATABASE=kong
-
-   # Grafana
-   GRAFANA_PORT=3001   # Evita conflito com front-end
-   ```
-
-3. **Suba toda a infraestrutura com Docker Compose**
-
-   ```bash
-   docker-compose up -d
-   ```
-
-4. **Acesse a aplicação e ferramentas**:
-
-   - **Front-end**: http://localhost:3000
-   - **Kong Admin API**: http://localhost:8001
-   - **Grafana**: http://localhost:3001 (credenciais: `admin`/`admin`)
-   - **Prometheus**: http://localhost:9090
-
-
-
-
-
-
-## 4. Estrutura de Diretórios (Monorepo)
-
-```plaintext
-raijmobi-monorepo/
-├── frontend/                      # Aplicação Next.js (web app)
-│   ├── public/
-│   ├── src/
-│   ├── package.json
-│   └── ...
-├── mobile/                        # PWA (React Native / Next.js PWA) – opcional
-├── services/
-│   ├── user-service/
-│   │   ├── src/
-│   │   ├── migrations/
-│   │   ├── Dockerfile
-│   │   ├── package.json
-│   │   └── ...
-│   ├── ride-service/
-│   │   ├── src/
-│   │   ├── migrations/
-│   │   ├── Dockerfile
-│   │   └── ...
-│   ├── chat-service/
-│   │   ├── src/
-│   │   ├── Dockerfile
-│   │   └── ...
-│   ├── notification-service/
-│   │   ├── src/
-│   │   ├── Dockerfile
-│   │   └── ...
-│   ├── ollama-service/
-│   │   ├── app.py
-│   │   ├── requirements.txt
-│   │   └── Dockerfile
-│   └── grafana/                   # Configuração e dashboards provisionados
-│       ├── provisioning/
-│       └── dashboards/
-├── kong/
-│   ├── scripts/
-│   │   └── configure-kong.sh
-│   └── plugins/                   # (se houver plugins customizados)
-├── docker-compose.yml
-├── .env.example
-└── README.md
+```bash
+docker network create raijmobi-network
 ```
+
+#### 5.2. Deploy da Infraestrutura Base (PostgreSQL, Kafka, Redis)
+
+Alguns serviços (como o **Ride Service** e **User Service**) possuem dependências de infraestrutura (banco de dados, message broker). Essas dependências estão definidas no `docker-compose.yml` de cada serviço.
+
+**Exemplo – Deploy do Ride Service (inclui Postgres e Kafka):**
+
+```bash
+# 1. Clone o repositório
+git clone https://github.com/raijmobi-system/RaijMobi-Ride-Service.git
+cd RaijMobi-Ride-Service
+
+# 2. Configure as variáveis de ambiente (crie um arquivo .env)
+nano .env
+# Edite o .env com as credenciais desejadas (STRIPE_SECRET_KEY, DB_PASSWORD, etc.)
+
+# 3. Build e inicie todos os containers definidos no docker-compose.yml
+docker-compose up --build -d
+```
+
+
+#### 5.3. Deploy dos Demais Microsserviços
+
+Repita o processo para cada serviço, na ordem recomendada:
+
+1. **User Service** (gerencia autenticação e perfis):
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-User-Service.git
+   cd RaijMobi-User-Service
+   nano .env
+   docker-compose up --build -d
+   ```
+
+2. **Ollama Service** (IA generativa – dependência do Ride):
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-Ollama.git
+   cd RaijMobi-Ollama
+   docker build -t raijmobi-ollama .
+   docker run -d --name ollama-service --network raijmobi-network -p 11434:11434 raijmobi-ollama
+   ```
+   *(Se o Ollama possuir docker-compose, use-o; caso contrário, faça o build e run manual)*
+
+3. **Chat Service** (WebSocket e histórico):
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-Chat-Service.git
+   cd RaijMobi-Chat-Service
+   docker-compose up --build -d
+   ```
+
+4. **Notification Service**:
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-Notifications-Service.git
+   cd RaijMobi-Notifications-Service
+   docker-compose up --build -d
+   ```
+
+5. **Kong API Gateway** (deve ser o último, pois depende dos serviços estarem rodando para configurar as rotas):
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-Kong-Api-Gateway.git
+   cd RaijMobi-Kong-Api-Gateway
+   docker-compose up --build -d
+   ```
+
+6. **Frontend (Next.js)**:
+   ```bash
+   git clone https://github.com/raijmobi-system/RAIJMOBI-FRONT.git
+   cd RAIJMOBI-FRONT
+   docker build -t raijmobi-frontend .
+   docker run -d --name frontend-app --network raijmobi-network -p 3000:3000 raijmobi-frontend
+   ```
+
+
 
 ---
 # Relatório de Processo de Software 
