@@ -1,3 +1,4 @@
+
 # Documento de Justificativa da Arquitetura e Uso do Modelo C4
 
 ## 1. Introdução
@@ -77,63 +78,50 @@ O diagrama de containers detalha os principais executáveis/processos que compõ
 
 ```mermaid
 C4Container
-  title Diagrama de Containers - Sistema RaijMobi
-
-  Person(usuario, "Usuário", "Passageiro ou Motorista")
-  Person(admin, "Administrador", "Gerencia o sistema e visualiza auditoria")
-
-  System_Boundary(raijmobi, "Sistema RaijMobi") {
-    Container(frontend, "Frontend", "Next.js", "Interface web responsiva para usuários finais (PWA)")
-    Container(gateway, "API Gateway", "Kong", "Ponto único de entrada: roteamento, autenticação JWT, rate limiting, logging")
-    Container(user_service, "User Service", "Django", "Cadastro, autenticação, perfis, documentos e veículos")
-    Container(ride_service, "Ride Service", "Django", "Ciclo de vida das corridas, cálculo de tarifas, matching")
-    Container(chat_service, "Chat Service", "Django + Channels", "Mensagens em tempo real (WebSocket) e histórico por corrida")
-    Container(notification_service, "Notification Service", "Django", "Envio de notificações push e e-mail")
-    Container(ollama_service, "Ollama Service", "Python (Flask/FastAPI)", "Integração com IA generativa (Llama3) para respostas automáticas")
-    Container(grafana, "Grafana", "Grafana", "Dashboards de monitoramento e alertas")
-    ContainerDb(postgres, "PostgreSQL", "Banco de dados relacional", "Persistência principal (cada serviço com seu próprio esquema)")
-    ContainerDb(redis, "Redis", "Cache", "Sessões, cache de tokens e mensagens temporárias")
-    ContainerDb(kafka, "Kafka", "Message Broker", "Comunicação assíncrona entre serviços (ex: notificações)")
-    Container(prometheus, "Prometheus", "Prometheus", "Coleta de métricas e logs (Loki)")
-  }
-
-  System_Ext(ollama, "Ollama API", "Modelo Llama3 para geração de texto")
-  System_Ext(email, "Serviço de E-mail", "SMTP / SendGrid")
-
-  Rel(usuario, frontend, "Acessa via navegador", "HTTPS")
-  Rel(admin, grafana, "Acessa dashboards", "HTTPS")
-  Rel(admin, gateway, "Gerencia rotas e plugins", "HTTPS (Admin API)")
-
-  Rel(frontend, gateway, "Consome APIs", "HTTPS/REST + WebSocket (chat)")
-  Rel(gateway, user_service, "Roteia /api/v1/users/*", "REST")
-  Rel(gateway, ride_service, "Roteia /api/v1/rides/*", "REST")
-  Rel(gateway, chat_service, "Roteia /api/v1/chat/* e /ws/chat/*", "REST/WebSocket")
-  Rel(gateway, notification_service, "Roteia /api/v1/notifications/*", "REST")
-  Rel(gateway, ollama_service, "Roteia /api/v1/ollama/*", "REST")
-
-  Rel(user_service, postgres, "Persiste dados de usuários e veículos", "JDBC")
-  Rel(ride_service, postgres, "Persiste corridas e histórico", "JDBC")
-  Rel(chat_service, postgres, "Persiste histórico de mensagens", "JDBC")
-  Rel(notification_service, postgres, "Persiste log de notificações", "JDBC")
-  Rel(ollama_service, postgres, "Armazena prompts e respostas (opcional)", "JDBC")
-
-  Rel(user_service, redis, "Armazena tokens revogados e sessões", "Cache")
-  Rel(chat_service, redis, "Gerencia salas e mensagens temporárias", "Cache")
-
-  Rel(ride_service, kafka, "Publica eventos (corrida criada, status alterado, etc.)", "Kafka")
-  Rel(notification_service, kafka, "Consome eventos para disparar notificações", "Kafka")
-  Rel(chat_service, kafka, "Consome eventos para criar salas automaticamente", "Kafka")
-
-  Rel(ollama_service, ollama, "Envia prompts e recebe respostas", "HTTP")
-  Rel(notification_service, email, "Envia e-mails transacionais", "SMTP")
-
-  Rel(user_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(ride_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(chat_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(notification_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(ollama_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(gateway, prometheus, "Expõe métricas (plugin)", "HTTP")
-  Rel(prometheus, grafana, "Fornece dados para dashboards", "HTTP")
+title Diagrama de Containers - Sistema RaijMobi
+Person(usuario, "Usuário", "Passageiro ou Motorista")
+System_Boundary(raijmobi, "Sistema RaijMobi") {
+Container(frontend, "Frontend", "Next.js", "Interface web responsiva para usuários finais (PWA)")
+Container(gateway, "API Gateway", "Kong", "Ponto único de entrada: roteamento, autenticação JWT, rate limiting, logging")
+Container(user_service, "User Service", "Django", "Cadastro, autenticação, perfis, documentos e veículos")
+Container(ride_service, "Ride Service", "Django", "Ciclo de vida das corridas, cálculo de tarifas, matching")
+Container(chat_service, "Chat Service", "Django + Channels", "Mensagens em tempo real (WebSocket)  e  histórico  por  corrida")
+Container(notification_service, "Notification Service", "Django", "Envio de notificações push e e-mail")
+Container(ollama_service, "Ollama Service", "Python (Flask/FastAPI)", "Integração  com  IA  generativa  (Llama3)  para  respostas  automáticas")
+Container(grafana, "Grafana", "Grafana", "Dashboards de monitoramento e alertas")
+ContainerDb(postgres, "PostgreSQL", "Banco de dados relacional", "Persistência principal (cada serviço com seu próprio esquema)")
+ContainerDb(redis, "Redis", "Cache", "Sessões, cache de tokens e mensagens temporárias")
+ContainerDb(kafka, "Kafka", "Message Broker", "Comunicação assíncrona entre serviços (ex: notificações)")
+Container(prometheus, "Prometheus", "Prometheus", "Coleta de métricas e logs (Loki)")
+}
+System_Ext(ollama, "Ollama API", "Modelo Llama3 para geração de texto")
+System_Ext(email, "Serviço de E-mail", "SMTP / SendGrid")
+Rel(usuario, frontend, "Acessa via navegador", "HTTPS")
+Rel(frontend, gateway, "Consome APIs", "HTTPS/REST + WebSocket (chat)")
+Rel(gateway, user_service, "Roteia /api/v1/users/*", "REST")
+Rel(gateway, ride_service, "Roteia /api/v1/rides/*", "REST")
+Rel(gateway, chat_service, "Roteia /api/v1/chat/* e /ws/chat/*", "REST/WebSocket")
+Rel(gateway, notification_service, "Roteia /api/v1/notifications/*", "REST")
+Rel(gateway, ollama_service, "Roteia /api/v1/ollama/*", "REST")
+Rel(user_service, postgres, "Persiste dados de usuários e veículos", "JDBC")
+Rel(ride_service, postgres, "Persiste corridas e histórico", "JDBC")
+Rel(chat_service, postgres, "Persiste histórico de mensagens", "JDBC")
+Rel(notification_service, postgres, "Persiste log de notificações", "JDBC")
+Rel(ollama_service, postgres, "Armazena prompts e respostas (opcional)", "JDBC")
+Rel(user_service, redis, "Armazena tokens revogados e sessões", "Cache")
+Rel(chat_service, redis, "Gerencia salas e mensagens temporárias", "Cache")
+Rel(ride_service, kafka, "Publica eventos (corrida criada, status alterado, etc.)", "Kafka")
+Rel(notification_service, kafka, "Consome eventos para disparar notificações", "Kafka")
+Rel(chat_service, kafka, "Consome eventos para criar salas automaticamente", "Kafka")
+Rel(ollama_service, ollama, "Envia prompts e recebe respostas", "HTTP")
+Rel(notification_service, email, "Envia e-mails transacionais", "SMTP")
+Rel(user_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(ride_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(chat_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(notification_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(ollama_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(gateway, prometheus, "Expõe métricas (plugin)", "HTTP")
+Rel(prometheus, grafana, "Fornece dados para dashboards", "HTTP")
 ```
 
 **Justificativa**: Este nível é crucial para arquitetos e desenvolvedores, pois mostra como o sistema é decomposto em partes executáveis, quais tecnologias são usadas e como se comunicam. Ele evidencia a separação de responsabilidades e a infraestrutura necessária para implantação. No projeto, o diagrama de containers facilitou a definição dos contratos de API, a configuração do Kong e a estruturação dos docker-compose.
