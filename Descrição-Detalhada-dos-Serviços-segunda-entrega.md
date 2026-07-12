@@ -1,4 +1,5 @@
 
+
 # Descrição Detalhada dos Serviços
 
 
@@ -21,8 +22,10 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/register/`  
 **Permissão:** Público
+**Origem**: Usuario
+**Formato**: JSON
 
-**Entrada (JSON):**
+**Entrada:**
 
 ```json
 {
@@ -56,6 +59,8 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/login/`  
 **Permissão:** Público  
+**Origem**: Usuario
+**Formato**: JSON
 
 **Entrada:**
 
@@ -81,6 +86,8 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/logout/`  
 **Permissão:** Autenticado
+**Origem**: Usuario
+**Formato**: JSON
 
 **Entrada:**
 
@@ -104,6 +111,8 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/token/refresh/`  
 **Permissão:** Público
+**Origem**: Usuario
+**Formato**: JSON
 
 **Entrada:**
 
@@ -129,9 +138,10 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 `GET /api/profile/` – obter perfil  
 `PATCH /api/profile/` – atualizar perfil (parcial)  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: PATCH – JSON
 
-**Entrada (GET):** nenhum corpo.  
-**Entrada (PATCH – JSON):**
+**Entrada**
 
 ```json
 {
@@ -140,7 +150,7 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 }
 ```
 
-**Saída (200 OK) – GET/PATCH:**
+**Saída (200 OK)**
 
 ```json
 {
@@ -161,6 +171,8 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/auth/google/`  
 **Permissão:** Público
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -185,6 +197,9 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/reset-password`  
 **Permissão:** Público
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -208,6 +223,9 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `GET /api/reset-password?token=<token>`  
 **Permissão:** Público
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada (query param):** `token` (obrigatório)  
 **Saída (200 OK) – token válido:**
@@ -226,8 +244,11 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/reset-password?token=<token>`  
 **Permissão:** Público
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
-**Entrada (JSON):**
+**Entrada:**
 
 ```json
 {
@@ -260,7 +281,9 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 
 `GET /api/ride/rides/`  
 **Permissão:** Autenticado  
-
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Saída (200 OK):**
 
@@ -284,6 +307,8 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 
 `POST /api/ride/rides/`  
 **Permissão:** Motorista autenticado
+**Origem**: Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -306,6 +331,8 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 
 `GET /api/ride/rides/{id}/`  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto da carona (mesmo formato da listagem).
@@ -330,6 +357,8 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 
 `DELETE /api/ride/rides/{id}/`  
 **Permissão:** Motorista dono
+**Origem**: Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content` (sem corpo).
@@ -340,6 +369,9 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 O endpoint `GET /api/ride/rides/` suporta um conjunto rico de filtros via **query parameters**, permitindo refinar a listagem de caronas sem a necessidade de IA. Esses filtros são aplicados automaticamente pelo `RideFilter` e complementam as opções de busca e ordenação.
 
 ---
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 ### Parâmetros de Filtro
 
@@ -365,7 +397,7 @@ A tabela abaixo lista todos os parâmetros aceitos, seus tipos, operadores de co
 | `vehicle_model`        | string          | `icontains`       | Modelo do veículo (busca parcial, insensível a maiúsculas).               | `?vehicle_model=Corolla`                 |
 | `vehicle_seats_min`    | integer         | `gte`             | Número mínimo de assentos do veículo.                                     | `?vehicle_seats_min=4`                   |
 
-> **Nota:** Os campos `origin` e `destination` no modelo `Ride` são `JSONField`, contendo chaves como `city`, `state`, `description`. Os filtros `origin_city`, `origin_state` e `destination_city`, `destination_state` são **recomendados** para buscas mais precisas.
+
 
 ---
 
@@ -420,6 +452,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/rides/ai-recommendations/?user_id={uuid}&top_n=5`  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada (query params):** `user_id` (obrigatório), `top_n` (opcional, padrão 5).  
 **Saída (200 OK):** array de caronas com campo extra `ai_reason`:
@@ -442,6 +476,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `POST /api/ride/rides/ai-filter/`  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -480,6 +516,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/vehicles/`  
 **Permissão:** Autenticado  
+**Origem**:Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
 
@@ -501,6 +540,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `POST /api/ride/vehicles/`  
 **Permissão:** Motorista autenticado
+**Origem**:Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -521,6 +562,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/vehicles/{id}/`  
 **Permissão:** Autenticado  
+**Origem**: Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto do veículo.
 
@@ -528,6 +572,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `PATCH /api/ride/vehicles/{id}/`  
 **Permissão:** Motorista dono
+**Origem**: Motorista
+**Formato**: JSON
 
 **Entrada (parcial):**
 
@@ -543,6 +589,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `DELETE /api/ride/vehicles/{id}/`  
 **Permissão:** Motorista dono
+**Origem**: Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content`.
@@ -554,7 +602,10 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 #### 2.5.1 Listar Reservas
 
 `GET /api/ride/reservations/`  
-**Permissão:** Autenticado  
+**Permissão:** Autenticado 
+**Origem**: Motorista
+**Formato**: JSON 
+
 **Entrada:** nenhum corpo (pode ter filtros por query, mas não documentado).  
 **Saída (200 OK):**
 
@@ -574,6 +625,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `POST /api/ride/reservations/`  
 **Permissão:** Passageiro autenticado
+**Origem**: Passageiro
+**Formato**: JSON
 
 **Entrada:**
 
@@ -592,6 +645,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/reservations/{id}/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto da reserva.
 
@@ -599,6 +655,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `PATCH /api/ride/reservations/{id}/`  
 **Permissão:** Motorista/passageiro conforme regra
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada (parcial):**
 
@@ -614,6 +672,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `DELETE /api/ride/reservations/{id}/`  
 **Permissão:** Passageiro ou motorista
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content`.
@@ -626,6 +686,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/ratings/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
 
@@ -647,6 +710,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `POST /api/ride/ratings/`  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -665,28 +730,19 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/ratings/{id}/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto da avaliação.
 
-#### 2.6.4 Atualizar Avaliação
 
-`PATCH /api/ride/ratings/{id}/`  
-**Permissão:** Apenas se permitido (não implementado na prática)
-
-**Entrada (parcial):**
-
-```json
-{
-  "score": 4
-}
-```
-
-**Saída (200 OK):** objeto atualizado.
-
-#### 2.6.5 Deletar Avaliação
+#### 2.6.4 Deletar Avaliação
 
 `DELETE /api/ride/ratings/{id}/`  
-**Permissão:** Administrador ou criador  
+**Permissão:** Passageiro ou Motorista  
+**Origem**: Passageiro/Motorista
+
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content`.
 
@@ -698,6 +754,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/users/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
 
@@ -720,6 +779,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/users/{id}/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto do usuário.
 
@@ -742,6 +804,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `DELETE /api/ride/users/{id}/`  
 **Permissão:** Administrador  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content`.
 
@@ -759,6 +824,8 @@ Gerencia o fluxo de pagamento das reservas utilizando **Stripe** como provedor. 
 
 `POST /api/ride/payment/create-sheet/`  
 **Permissão:** Autenticado (passageiro)
+**Origem**: Passageiro
+**Formato**: JSON
 
 **Entrada (JSON):**
 
@@ -817,6 +884,8 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 
 `POST /api/chat/rooms/`  
 **Permissão:** Autenticado (motorista ou passageiro)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -845,6 +914,8 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 
 `GET /api/chat/rooms/{carona_id}/`  
 **Permissão:** Autenticado (participante da carona)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto da sala (igual ao criado).
@@ -855,6 +926,8 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 
 `GET /api/chat/rooms/{carona_id}/messages/`  
 **Permissão:** Autenticado (participante)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
@@ -877,6 +950,8 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 
 `POST /api/chat/rooms/{carona_id}/messages/`  
 **Permissão:** Autenticado (participante)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -894,10 +969,9 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 ### 3.5 WebSocket – Chat em Tempo Real
 
 `ws://<host>/ws/chat/{carona_id}/`  
-**Permissão:** Autenticado via query string `?usuario_id=<uuid>` (o token de autenticação não é validado neste middleware, apenas repassado para identificação).  
-**Recomendação:** O Kong deve validar o JWT antes de encaminhar.
-
-**Formato das mensagens (JSON):**
+**Permissão:** Passageiro/Motorista.  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Enviar (cliente → servidor):**
 
@@ -933,7 +1007,9 @@ Gerencia notificações dos usuários. As notificações são criadas internamen
 ### 4.1 Listar Notificações
 
 `GET /api/notifications/`  
-**Permissão:** Autenticado (JWT) – retorna apenas as do usuário logado.
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
@@ -957,6 +1033,8 @@ Gerencia notificações dos usuários. As notificações são criadas internamen
 
 `PATCH /api/notifications/{id}/read/`  
 **Permissão:** Autenticado (dono da notificação)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** (sem corpo)  
 **Saída (200 OK):**
