@@ -1,12 +1,14 @@
-# Visões arquiteturais: funcionais e desenvolvimento.
----
+
+
+# Visões Arquiteturais: Funcionais e Desenvolvimento
+
 
 ## Introdução
-Este documento consolida as visões arquiteturais (funcional e de desenvolvimento) e todos os diagramas de fluxo do sistema **RaijMobi**, uma plataforma de compartilhamento de caronas baseada em microsserviços. O material foi gerado a partir da documentação existente, incluindo descrições de serviços, regras de negócio, diagramas C4 e justificativas arquiteturais.
+Este documento consolida as visões arquiteturais (funcional e de desenvolvimento) e todos os diagramas de fluxo do sistema **RaijMobi**, uma plataforma de compartilhamento de caronas baseada em microsserviços. 
 
 ---
 
-## 1. Visão Funcional (Functional View)
+## 1. Visão Funcional 
 
 ### 1.1. Objetivo
 A visão funcional descreve como o sistema atende aos requisitos de negócio do ponto de vista dos usuários (passageiros, motoristas e administradores), evidenciando os fluxos de trabalho e a colaboração entre microsserviços.
@@ -95,7 +97,6 @@ sequenceDiagram
 ### 2.1. Objetivo
 Descreve a organização do código, estrutura de diretórios, padrões de projeto e práticas de build/deploy.
 
-
 ### 2.2. Organização de Camadas (por Serviço)
 - **Apresentação**: Views/ViewSets (REST) e WebSocket consumers.
 - **Negócio**: Lógica de validações, regras de negócio, orquestração.
@@ -106,23 +107,94 @@ Descreve a organização do código, estrutura de diretórios, padrões de proje
 | Padrão | Aplicação |
 | :--- | :--- |
 | API Gateway | Kong centraliza autenticação, rate limiting, roteamento |
-| Microsserviços (DDD) | Cada serviço com seu domínio e banco separado |
 | Event-Driven Architecture | Kafka para comunicação assíncrona |
 | Repository Pattern | Abstração do acesso a dados |
-| Observer/Signals | Django signals para auditoria e eventos |
 | Auditoria Transversal | Middleware e mixins para logs imutáveis |
 | Containerização | Docker e Docker Compose |
 
 ### 2.4. Gerenciamento de Dependências e Build
-- Python: `requirements.txt` por serviço.
-- CI/CD: GitHub Actions com testes, build de imagens e deploy automático.
-
-
+- CI: GitHub Actions com testes.
 
 ---
 
-## 3. Diagramas de Fluxo Complementares 
-### 3.1. Fluxo de Dados Geral (Nível Macro)
+## 3. Diagramas de Fluxo Complementares
+
+### 3.1. Jornada Completa do Usuário (Macro)
+```mermaid
+flowchart TD
+    subgraph "Jornada do Usuário"
+        A["Usuário não autenticado"] --> B["Cadastro/Login"]
+        B --> C["Autenticado"]
+        C --> D{"Tipo de Usuário"}
+        D -->|Passageiro| E["Buscar caronas"]
+        E --> F["Solicitar vaga"]
+        F --> G["Aguardar confirmação"]
+        G --> H["Carona confirmada"]
+        H --> I["Participar do chat"]
+        H --> J["Acompanhar viagem"]
+        J --> K["Avaliar motorista"]
+        D -->|Motorista| L["Cadastrar veículo"]
+        L --> M["Oferecer carona"]
+        M --> N["Gerenciar solicitações"]
+        N --> O["Aceitar passageiro"]
+        O --> P["Iniciar viagem"]
+        P --> Q["Finalizar viagem"]
+        Q --> R["Avaliar passageiros"]
+    end
+```
+
+### 3.2. Visão Macro dos Serviços e suas Responsabilidades
+```mermaid
+flowchart LR
+    subgraph "Frontend"
+        FE["Aplicação Next.js"]
+    end
+
+    subgraph "Gateway"
+        K["Kong API Gateway"]
+    end
+
+    subgraph "Core Services"
+        US["User Service\nGestão de Usuários, Autenticação,\nPerfis e Veículos"]
+        RS["Ride Service\nCiclo de Vida das Caronas,\nMatching e Cálculo de Tarifas"]
+        CS["Chat Service\nComunicação em Tempo Real\ne Histórico de Mensagens"]
+        NS["Notification Service\nNotificações Push e E-mail"]
+        OS["Ollama Service\nIntegração com IA para\nRecomendações e Filtros"]
+    end
+
+    subgraph "Infraestrutura"
+        PG[("PostgreSQL")]
+        RD[("Redis")]
+        KF[("Kafka")]
+        PR[("Prometheus")]
+        GF[("Grafana")]
+    end
+
+    FE -->|Todas as Requisições| K
+    K -->|Roteia /api/v1/users| US
+    K -->|Roteia /api/v1/rides| RS
+    K -->|Roteia /api/v1/chat & /ws/chat| CS
+    K -->|Roteia /api/v1/notifications| NS
+    K -->|Roteia /api/v1/ollama| OS
+
+    US -->|Persiste| PG
+    RS -->|Persiste| PG
+    CS -->|Persiste| PG
+    NS -->|Persiste| PG
+    OS -->|Persiste| PG
+
+    US -->|Cache de Tokens| RD
+    CS -->|Cache de Salas| RD
+
+    RS -->|Publica Eventos| KF
+    NS -->|Consome Eventos| KF
+    CS -->|Consome Eventos| KF
+
+    US & RS & CS & NS & OS & K -.->|Expõe Métricas| PR
+    PR -->|Alimenta| GF
+```
+
+### 3.3. Fluxo de Dados Geral (Nível Macro)
 ```mermaid
 flowchart LR
     subgraph "Atores"
@@ -183,7 +255,24 @@ flowchart LR
     PR -->|Feed| GF
 ```
 
-### 3.2. Fluxos de Sequência (Cenários)
+### 3.4. Ciclo de Vida de uma Carona
+```mermaid
+stateDiagram-v2
+    [*] --> Criada: Motorista publica
+    Criada --> Aberta: Sistema define como disponível
+    Aberta --> Solicitação_Recebida: Passageiro solicita vaga
+    Solicitação_Recebida --> Em_Avaliação: Motorista analisa
+    Em_Avaliação --> Confirmada: Motorista aceita
+    Em_Avaliação --> Rejeitada: Motorista recusa
+    Confirmada --> Em_Andamento: Horário de saída atingido
+    Em_Andamento --> Finalizada: Motorista finaliza
+    Finalizada --> [*]
+    Confirmada --> Cancelada: Passageiro ou Motorista cancela
+    Rejeitada --> [*]
+    Cancelada --> [*]
+```
+
+### 3.5. Fluxos de Sequência (Cenários)
 
 #### Cadastro e Login
 ```mermaid
@@ -329,7 +418,7 @@ sequenceDiagram
     Front->>Usuario: 9. Exibe mensagem
 ```
 
-### 3.3. Fluxos de Atividade (Regras de Negócio)
+### 3.6. Fluxos de Atividade (Regras de Negócio)
 
 #### Cancelamento de Reserva (RN06)
 ```mermaid
@@ -374,7 +463,7 @@ flowchart TD
     J --> L["Operação cancelada, sem logs"]
 ```
 
-### 3.4. Fluxo de Colaboração Kafka
+### 3.7. Fluxo de Colaboração Kafka
 ```mermaid
 flowchart LR
     subgraph "Publicadores"
@@ -423,7 +512,7 @@ flowchart LR
     T7 -->|consome| AS
 ```
 
-### 3.5. Auditoria de Operações CRUD
+### 3.8. Auditoria de Operações CRUD
 ```mermaid
 flowchart TD
     A["Requisição HTTP"] --> B["Middleware de Auditoria"]
@@ -436,7 +525,7 @@ flowchart TD
     H --> I["Registro imutável persistido"]
 ```
 
-### 3.6. Monitoramento de Métricas e Alertas
+### 3.9. Monitoramento de Métricas e Alertas
 ```mermaid
 flowchart LR
     subgraph "Serviços"
@@ -478,7 +567,7 @@ flowchart LR
     A -->|notificações| SL
 ```
 
-### 3.7. Integração com IA (Ollama Service)
+### 3.10. Integração com IA (Ollama Service)
 ```mermaid
 sequenceDiagram
     actor Usuario
@@ -499,7 +588,7 @@ sequenceDiagram
     Front->>Usuario: 10. Exibe mensagem sugerida
 ```
 
-### 3.8. Notificações (Push e Email)
+### 3.11. Notificações (Push e Email)
 ```mermaid
 flowchart TD
     A["Evento no sistema (ex: ride_accepted)"] --> B["Kafka consome evento"]
@@ -512,3 +601,76 @@ flowchart TD
     G --> H["Atualizar tabela de notificações"]
     H --> I["Retornar confirmação"]
 ```
+
+### 3.12. Diagrama de Implantação (Deployment View)
+```mermaid
+flowchart TD
+    subgraph "Host (Máquina Física/VM)"
+        subgraph "Docker Engine"
+            subgraph "Rede Docker: raijmobi-network (bridge)"
+                direction LR
+                FE["Container: Frontend (Next.js)\nPorta host: 3000"]
+                K["Container: Kong API Gateway\nPorta host: 8000 (Proxy)\nPorta host: 8001 (Admin)"]
+                US["Container: User Service\nPorta interna: 8001"]
+                RS["Container: Ride Service\nPorta interna: 8002"]
+                CS["Container: Chat Service\nPorta interna: 8003"]
+                NS["Container: Notification Service\nPorta interna: 8004"]
+                OS["Container: Ollama Service\nPorta interna: 8005"]
+                PG["Container: PostgreSQL\nPorta host: 5432"]
+                RD["Container: Redis\nPorta host: 6379"]
+                KF["Container: Kafka\nPorta host: 9092"]
+                PR["Container: Prometheus\nPorta host: 9090"]
+                GF["Container: Grafana\nPorta host: 3001"]
+            end
+        end
+    end
+
+    subgraph "Externos"
+        OLL["Ollama API (externa)"]
+        EMAIL["Serviço de Email (SMTP)"]
+        USER["Usuário (Navegador)"]
+        ADM["Administrador"]
+    end
+
+    %% Conexões dos atores
+    USER -->|HTTPS: porta 3000| FE
+    ADM -->|HTTPS: porta 3001| GF
+    ADM -->|HTTPS Admin API: porta 8001| K
+
+    %% Frontend → Kong
+    FE -->|Requisições API + WebSocket| K
+
+    %% Kong → microsserviços (via nomes de container)
+    K -->|Roteia /api/v1/users| US
+    K -->|Roteia /api/v1/rides| RS
+    K -->|Roteia /api/v1/chat e /ws/chat| CS
+    K -->|Roteia /api/v1/notifications| NS
+    K -->|Roteia /api/v1/ollama| OS
+
+    %% Microsserviços → bancos/infra (via nomes de container)
+    US -->|Persiste| PG
+    RS -->|Persiste| PG
+    CS -->|Persiste| PG
+    NS -->|Persiste| PG
+    OS -->|Persiste| PG
+
+    US -->|Cache tokens| RD
+    CS -->|Cache salas| RD
+
+    RS -->|Publica eventos| KF
+    NS -->|Consome eventos| KF
+    CS -->|Consome eventos| KF
+
+    %% Serviços externos
+    OS -->|HTTP| OLL
+    NS -->|SMTP| EMAIL
+
+    %% Métricas (linhas tracejadas)
+    US -.->|/metrics| PR
+    RS -.->|/metrics| PR
+    CS -.->|/metrics| PR
+    NS -.->|/metrics| PR
+    OS -.->|/metrics| PR
+    K -.->|/metrics| PR
+    PR -->|Feed| GF
+    ```
