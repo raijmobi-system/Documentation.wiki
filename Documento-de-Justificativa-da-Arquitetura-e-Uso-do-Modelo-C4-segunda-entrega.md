@@ -142,30 +142,111 @@ O nível de componentes aprofunda cada container, mostrando seus módulos intern
 
 ```mermaid
 C4Component
-  title Diagrama de Componentes - Ride Service
+  title Diagrama de Componentes - Todos os Microsserviços (Nível 3)
+
+  Container_Boundary(user_service, "User Service") {
+    Component(user_controller, "UserController", "Django REST", "Endpoints para cadastro, autenticação, perfis, documentos e veículos")
+    Component(user_service_logic, "UserService", "Python", "Lógica de negócio: validações, hash de senha, geração de JWT, gerenciamento de documentos e veículos")
+    Component(user_repository, "UserRepository", "Django ORM", "Acesso ao PostgreSQL para usuários, veículos, documentos")
+    Component(auth_service, "AuthService", "Python", "Autenticação via JWT, refresh tokens, revogação")
+    Component(user_event_publisher, "UserEventPublisher", "Kafka Producer", "Publica eventos (usuário criado, documento verificado, veículo adicionado)")
+    Component(redis_cache, "RedisCache", "Cache", "Armazena tokens revogados e sessões")
+  }
 
   Container_Boundary(ride_service, "Ride Service") {
-    Component(controller, "RideController", "Django REST", "Endpoints para criação, atualização, listagem e detalhes de corridas")
-    Component(service, "RideService", "Python", "Lógica de negócio: cálculo de tarifa, matching, validações de status")
-    Component(repository, "RideRepository", "Django ORM", "Acesso ao banco de dados PostgreSQL")
-    Component(event_publisher, "EventPublisher", "Kafka Producer", "Publica eventos (corrida criada, status alterado)")
+    Component(ride_controller, "RideController", "Django REST", "Endpoints para criação, atualização, listagem e detalhes de corridas")
+    Component(ride_service_logic, "RideService", "Python", "Lógica de negócio: cálculo de tarifa, matching, validações de status")
+    Component(ride_repository, "RideRepository", "Django ORM", "Acesso ao PostgreSQL para corridas e histórico")
+    Component(ride_event_publisher, "RideEventPublisher", "Kafka Producer", "Publica eventos (corrida criada, status alterado, motorista atribuído)")
     Component(geo_client, "GeolocationClient", "HTTP Client", "Integração com API de mapas para calcular distância e duração")
   }
 
-  ContainerDb(postgres, "PostgreSQL", "Banco de dados", "Armazena corridas e histórico")
+  Container_Boundary(chat_service, "Chat Service") {
+    Component(chat_controller, "ChatController", "Django REST + Channels", "Endpoints REST para histórico e WebSocket para mensagens em tempo real")
+    Component(chat_service_logic, "ChatService", "Python", "Gerencia salas, persistência de mensagens, notificações de nova mensagem")
+    Component(chat_repository, "ChatRepository", "Django ORM", "Acesso ao PostgreSQL para histórico de mensagens")
+    Component(room_manager, "RoomManager", "Redis/In-Memory", "Gerencia salas ativas e participantes (WebSocket)")
+    Component(websocket_handler, "WebSocketHandler", "Django Channels", "Lida com conexões WebSocket, recebimento/envio de mensagens")
+    Component(chat_event_consumer, "ChatEventConsumer", "Kafka Consumer", "Consome eventos de corrida para criar salas automaticamente")
+  }
+
+  Container_Boundary(notification_service, "Notification Service") {
+    Component(notif_controller, "NotificationController", "Django REST", "Endpoints para consultar notificações e preferências")
+    Component(notif_service_logic, "NotificationService", "Python", "Lógica de envio: formatação, template, decisão de canal")
+    Component(notif_repository, "NotificationRepository", "Django ORM", "Acesso ao PostgreSQL para logs de notificações")
+    Component(email_sender, "EmailSender", "SMTP/SendGrid", "Envia e-mails transacionais")
+    Component(push_sender, "PushSender", "FCM/APNS", "Envia notificações push para dispositivos móveis")
+    Component(notif_event_consumer, "NotificationEventConsumer", "Kafka Consumer", "Consome eventos (corrida, usuário) e dispara notificações")
+  }
+
+  Container_Boundary(ollama_service, "Ollama Service") {
+    Component(ollama_controller, "OllamaController", "Flask/FastAPI REST", "Endpoints para enviar prompts e receber respostas da IA")
+    Component(ollama_service_logic, "OllamaService", "Python", "Prepara prompts, gerencia contexto, valida respostas")
+    Component(prompt_builder, "PromptBuilder", "Python", "Constrói prompts com base no contexto da corrida/usuário")
+    Component(response_parser, "ResponseParser", "Python", "Interpreta a resposta da IA para extrair informações úteis")
+    Component(ollama_http_client, "OllamaHttpClient", "HTTP Client", "Comunicação com a Ollama API (Llama3)")
+    Component(ollama_repository, "OllamaRepository", "Django ORM", "Armazena prompts e respostas (opcional para auditoria)")
+  }
+
+  ContainerDb(postgres, "PostgreSQL", "Banco de dados relacional", "Persistência principal (cada serviço com seu próprio esquema)")
+  ContainerDb(redis, "Redis", "Cache/In-Memory", "Sessões, cache de tokens, salas de chat ativas")
   ContainerDb(kafka, "Kafka", "Message Broker", "Barramento de eventos assíncronos")
 
-  Rel(controller, service, "Chama", "Síncrono")
-  Rel(service, repository, "Persiste e consulta", "ORM")
-  Rel(service, event_publisher, "Publica eventos", "Kafka")
-  Rel(service, geo_client, "Consulta distância e tempo", "HTTP")
-  Rel(repository, postgres, "Leitura/escrita", "JDBC")
-  Rel(event_publisher, kafka, "Envia mensagens", "Kafka")
+  %% Conexões internas de cada serviço
+  Rel(user_controller, user_service_logic, "Chama", "Síncrono")
+  Rel(user_service_logic, user_repository, "Persiste/consulta", "ORM")
+  Rel(user_service_logic, auth_service, "Delega autenticação", "Síncrono")
+  Rel(user_service_logic, user_event_publisher, "Publica eventos", "Kafka")
+  Rel(user_service_logic, redis_cache, "Armazena/revoga tokens", "Cache")
+  Rel(user_repository, postgres, "Leitura/escrita", "JDBC")
+  Rel(user_event_publisher, kafka, "Envia mensagens", "Kafka")
 
-  UpdateRelStyle(controller, service, $offsetX="-20", $offsetY="0")
-  UpdateRelStyle(service, repository, $offsetX="0", $offsetY="-20")
-  UpdateRelStyle(service, event_publisher, $offsetX="30", $offsetY="0")
-  UpdateRelStyle(service, geo_client, $offsetX="0", $offsetY="30")
+  Rel(ride_controller, ride_service_logic, "Chama", "Síncrono")
+  Rel(ride_service_logic, ride_repository, "Persiste/consulta", "ORM")
+  Rel(ride_service_logic, ride_event_publisher, "Publica eventos", "Kafka")
+  Rel(ride_service_logic, geo_client, "Consulta distância/duração", "HTTP")
+  Rel(ride_repository, postgres, "Leitura/escrita", "JDBC")
+  Rel(ride_event_publisher, kafka, "Envia mensagens", "Kafka")
+
+  Rel(chat_controller, chat_service_logic, "Chama", "Síncrono")
+  Rel(chat_service_logic, chat_repository, "Persiste/consulta", "ORM")
+  Rel(chat_service_logic, room_manager, "Gerencia salas", "Redis/In-Memory")
+  Rel(websocket_handler, room_manager, "Atualiza participantes", "Redis/In-Memory")
+  Rel(websocket_handler, chat_service_logic, "Persiste mensagens", "Síncrono")
+  Rel(chat_event_consumer, kafka, "Consome mensagens", "Kafka")
+  Rel(chat_event_consumer, chat_service_logic, "Cria salas automaticamente", "Síncrono")
+  Rel(chat_repository, postgres, "Leitura/escrita", "JDBC")
+
+  Rel(notif_controller, notif_service_logic, "Chama", "Síncrono")
+  Rel(notif_service_logic, notif_repository, "Persiste/consulta", "ORM")
+  Rel(notif_service_logic, email_sender, "Envia e-mail", "SMTP")
+  Rel(notif_service_logic, push_sender, "Envia push", "HTTP")
+  Rel(notif_event_consumer, kafka, "Consome mensagens", "Kafka")
+  Rel(notif_event_consumer, notif_service_logic, "Dispara notificações", "Síncrono")
+  Rel(notif_repository, postgres, "Leitura/escrita", "JDBC")
+
+  Rel(ollama_controller, ollama_service_logic, "Chama", "Síncrono")
+  Rel(ollama_service_logic, prompt_builder, "Obtém prompt", "Síncrono")
+  Rel(ollama_service_logic, ollama_http_client, "Envia requisição", "HTTP")
+  Rel(ollama_http_client, ollama_api, "Chama modelo Llama3", "HTTP")
+  Rel(ollama_service_logic, response_parser, "Processa resposta", "Síncrono")
+  Rel(ollama_service_logic, ollama_repository, "Armazena (opcional)", "ORM")
+  Rel(ollama_repository, postgres, "Leitura/escrita", "JDBC")
+
+  %% Conexões entre serviços (via eventos)
+  Rel(ride_event_publisher, kafka, "Publica eventos de corrida", "Kafka")
+  Rel(chat_event_consumer, kafka, "Consome eventos de corrida", "Kafka")
+  Rel(notif_event_consumer, kafka, "Consome eventos de corrida e usuário", "Kafka")
+  Rel(user_event_publisher, kafka, "Publica eventos de usuário", "Kafka")
+
+  %% Sistemas externos
+  System_Ext(ollama_api, "Ollama API", "Modelo Llama3 para geração de texto")
+  Rel(ollama_http_client, ollama_api, "Envia prompts e recebe respostas", "HTTP")
+
+  %% Estilos (opcionais)
+  UpdateRelStyle(ride_event_publisher, kafka, $offsetX="0", $offsetY="20")
+  UpdateRelStyle(chat_event_consumer, kafka, $offsetX="0", $offsetY="-20")
+  UpdateRelStyle(notif_event_consumer, kafka, $offsetX="0", $offsetY="-40")
 ```
 
 **Justificativa**: Esse nível é fundamental para desenvolvedores que precisam entender o fluxo interno de cada serviço, facilitar a manutenção e o teste unitário. Ele também ajuda a identificar dependências e possíveis pontos de melhoria. No RaijMobi, a modelagem de componentes foi usada para guiar a implementação, garantindo que cada serviço siga o padrão de camadas (Controller-Service-Repository) e que a comunicação assíncrona seja bem definida.
