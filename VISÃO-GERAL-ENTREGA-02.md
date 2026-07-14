@@ -1,7 +1,8 @@
 
+
+
 # Descrição Detalhada dos Serviços
 
----
 
 ## Visão Geral da Autenticação
 
@@ -22,8 +23,10 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/register/`  
 **Permissão:** Público
+**Origem**: Usuario
+**Formato**: JSON
 
-**Entrada (JSON):**
+**Entrada:**
 
 ```json
 {
@@ -57,6 +60,8 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/login/`  
 **Permissão:** Público  
+**Origem**: Usuario
+**Formato**: JSON
 
 **Entrada:**
 
@@ -82,6 +87,8 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/logout/`  
 **Permissão:** Autenticado
+**Origem**: Usuario
+**Formato**: JSON
 
 **Entrada:**
 
@@ -105,6 +112,8 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/token/refresh/`  
 **Permissão:** Público
+**Origem**: Usuario
+**Formato**: JSON
 
 **Entrada:**
 
@@ -130,9 +139,10 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 `GET /api/profile/` – obter perfil  
 `PATCH /api/profile/` – atualizar perfil (parcial)  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: PATCH – JSON
 
-**Entrada (GET):** nenhum corpo.  
-**Entrada (PATCH – JSON):**
+**Entrada**
 
 ```json
 {
@@ -141,7 +151,7 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 }
 ```
 
-**Saída (200 OK) – GET/PATCH:**
+**Saída (200 OK)**
 
 ```json
 {
@@ -162,6 +172,8 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/auth/google/`  
 **Permissão:** Público
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -186,6 +198,9 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/reset-password`  
 **Permissão:** Público
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -209,6 +224,9 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `GET /api/reset-password?token=<token>`  
 **Permissão:** Público
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada (query param):** `token` (obrigatório)  
 **Saída (200 OK) – token válido:**
@@ -227,8 +245,11 @@ Gerencia cadastro, autenticação, perfis de usuários (motorista/passageiro), r
 
 `POST /api/reset-password?token=<token>`  
 **Permissão:** Público
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
-**Entrada (JSON):**
+**Entrada:**
 
 ```json
 {
@@ -261,7 +282,9 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 
 `GET /api/ride/rides/`  
 **Permissão:** Autenticado  
-
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Saída (200 OK):**
 
@@ -285,6 +308,8 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 
 `POST /api/ride/rides/`  
 **Permissão:** Motorista autenticado
+**Origem**: Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -307,6 +332,8 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 
 `GET /api/ride/rides/{id}/`  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto da carona (mesmo formato da listagem).
@@ -331,6 +358,8 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 
 `DELETE /api/ride/rides/{id}/`  
 **Permissão:** Motorista dono
+**Origem**: Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content` (sem corpo).
@@ -341,6 +370,9 @@ Gerencia caronas, veículos, reservas e avaliações. Integra com IA (Ollama) pa
 O endpoint `GET /api/ride/rides/` suporta um conjunto rico de filtros via **query parameters**, permitindo refinar a listagem de caronas sem a necessidade de IA. Esses filtros são aplicados automaticamente pelo `RideFilter` e complementam as opções de busca e ordenação.
 
 ---
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 ### Parâmetros de Filtro
 
@@ -366,7 +398,7 @@ A tabela abaixo lista todos os parâmetros aceitos, seus tipos, operadores de co
 | `vehicle_model`        | string          | `icontains`       | Modelo do veículo (busca parcial, insensível a maiúsculas).               | `?vehicle_model=Corolla`                 |
 | `vehicle_seats_min`    | integer         | `gte`             | Número mínimo de assentos do veículo.                                     | `?vehicle_seats_min=4`                   |
 
-> **Nota:** Os campos `origin` e `destination` no modelo `Ride` são `JSONField`, contendo chaves como `city`, `state`, `description`. Os filtros `origin_city`, `origin_state` e `destination_city`, `destination_state` são **recomendados** para buscas mais precisas.
+
 
 ---
 
@@ -421,6 +453,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/rides/ai-recommendations/?user_id={uuid}&top_n=5`  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada (query params):** `user_id` (obrigatório), `top_n` (opcional, padrão 5).  
 **Saída (200 OK):** array de caronas com campo extra `ai_reason`:
@@ -443,6 +477,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `POST /api/ride/rides/ai-filter/`  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -481,6 +517,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/vehicles/`  
 **Permissão:** Autenticado  
+**Origem**:Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
 
@@ -502,6 +541,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `POST /api/ride/vehicles/`  
 **Permissão:** Motorista autenticado
+**Origem**:Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -522,6 +563,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/vehicles/{id}/`  
 **Permissão:** Autenticado  
+**Origem**: Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto do veículo.
 
@@ -529,6 +573,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `PATCH /api/ride/vehicles/{id}/`  
 **Permissão:** Motorista dono
+**Origem**: Motorista
+**Formato**: JSON
 
 **Entrada (parcial):**
 
@@ -544,6 +590,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `DELETE /api/ride/vehicles/{id}/`  
 **Permissão:** Motorista dono
+**Origem**: Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content`.
@@ -555,7 +603,10 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 #### 2.5.1 Listar Reservas
 
 `GET /api/ride/reservations/`  
-**Permissão:** Autenticado  
+**Permissão:** Autenticado 
+**Origem**: Motorista
+**Formato**: JSON 
+
 **Entrada:** nenhum corpo (pode ter filtros por query, mas não documentado).  
 **Saída (200 OK):**
 
@@ -575,6 +626,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `POST /api/ride/reservations/`  
 **Permissão:** Passageiro autenticado
+**Origem**: Passageiro
+**Formato**: JSON
 
 **Entrada:**
 
@@ -593,6 +646,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/reservations/{id}/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto da reserva.
 
@@ -600,6 +656,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `PATCH /api/ride/reservations/{id}/`  
 **Permissão:** Motorista/passageiro conforme regra
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada (parcial):**
 
@@ -615,6 +673,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `DELETE /api/ride/reservations/{id}/`  
 **Permissão:** Passageiro ou motorista
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content`.
@@ -627,6 +687,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/ratings/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
 
@@ -648,6 +711,8 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `POST /api/ride/ratings/`  
 **Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -666,28 +731,19 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/ratings/{id}/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto da avaliação.
 
-#### 2.6.4 Atualizar Avaliação
 
-`PATCH /api/ride/ratings/{id}/`  
-**Permissão:** Apenas se permitido (não implementado na prática)
-
-**Entrada (parcial):**
-
-```json
-{
-  "score": 4
-}
-```
-
-**Saída (200 OK):** objeto atualizado.
-
-#### 2.6.5 Deletar Avaliação
+#### 2.6.4 Deletar Avaliação
 
 `DELETE /api/ride/ratings/{id}/`  
-**Permissão:** Administrador ou criador  
+**Permissão:** Passageiro ou Motorista  
+**Origem**: Passageiro/Motorista
+
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content`.
 
@@ -699,6 +755,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/users/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
 
@@ -721,6 +780,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `GET /api/ride/users/{id}/`  
 **Permissão:** Autenticado  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto do usuário.
 
@@ -743,6 +805,9 @@ GET /api/ride/rides/?search=Aeroporto&price_max=30
 
 `DELETE /api/ride/users/{id}/`  
 **Permissão:** Administrador  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
+
 **Entrada:** nenhum corpo.  
 **Saída:** `204 No Content`.
 
@@ -760,6 +825,8 @@ Gerencia o fluxo de pagamento das reservas utilizando **Stripe** como provedor. 
 
 `POST /api/ride/payment/create-sheet/`  
 **Permissão:** Autenticado (passageiro)
+**Origem**: Passageiro
+**Formato**: JSON
 
 **Entrada (JSON):**
 
@@ -818,6 +885,8 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 
 `POST /api/chat/rooms/`  
 **Permissão:** Autenticado (motorista ou passageiro)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -846,6 +915,8 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 
 `GET /api/chat/rooms/{carona_id}/`  
 **Permissão:** Autenticado (participante da carona)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):** objeto da sala (igual ao criado).
@@ -856,6 +927,8 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 
 `GET /api/chat/rooms/{carona_id}/messages/`  
 **Permissão:** Autenticado (participante)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
@@ -878,6 +951,8 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 
 `POST /api/chat/rooms/{carona_id}/messages/`  
 **Permissão:** Autenticado (participante)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:**
 
@@ -895,10 +970,9 @@ Gerencia salas de chat associadas a caronas (identificadas por `carona_id`, que 
 ### 3.5 WebSocket – Chat em Tempo Real
 
 `ws://<host>/ws/chat/{carona_id}/`  
-**Permissão:** Autenticado via query string `?usuario_id=<uuid>` (o token de autenticação não é validado neste middleware, apenas repassado para identificação).  
-**Recomendação:** O Kong deve validar o JWT antes de encaminhar.
-
-**Formato das mensagens (JSON):**
+**Permissão:** Passageiro/Motorista.  
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Enviar (cliente → servidor):**
 
@@ -934,7 +1008,9 @@ Gerencia notificações dos usuários. As notificações são criadas internamen
 ### 4.1 Listar Notificações
 
 `GET /api/notifications/`  
-**Permissão:** Autenticado (JWT) – retorna apenas as do usuário logado.
+**Permissão:** Autenticado
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** nenhum corpo.  
 **Saída (200 OK):**
@@ -958,6 +1034,8 @@ Gerencia notificações dos usuários. As notificações são criadas internamen
 
 `PATCH /api/notifications/{id}/read/`  
 **Permissão:** Autenticado (dono da notificação)
+**Origem**: Passageiro/Motorista
+**Formato**: JSON
 
 **Entrada:** (sem corpo)  
 **Saída (200 OK):**
@@ -1232,145 +1310,7 @@ Serviço de monitoramento e observabilidade, baseado no Grafana, que consome mé
 }
 ```
 
----
 
-## Manual de Ambiente 
-
-### 1. Propósito do Sistema
-
-A **RaijMobi** é uma plataforma completa de mobilidade urbana que conecta passageiros e motoristas, permitindo a solicitação de corridas, acompanhamento em tempo real, comunicação via chat, notificações push e monitoramento da saúde de todo o ecossistema. A arquitetura é baseada em **microsserviços** orquestrados por um **API Gateway** (Kong), garantindo escalabilidade, segurança e observabilidade.
-
-### 2. Repositórios do Projeto
-
-Cada microsserviço possui seu próprio repositório e deve ser clonado e buildado individualmente:
-
-| Serviço/Componente | Repositório |
-|-------------------|-------------|
-| Front-end (Next.js) | [RAIJMOBI-FRONT](https://github.com/raijmobi-system/RAIJMOBI-FRONT) |
-| API Gateway (Kong) | [RaijMobi-Kong-Api-Gateway](https://github.com/raijmobi-system/RaijMobi-Kong-Api-Gateway) |
-| Ride Service      | [RaijMobi-Ride-Service](https://github.com/raijmobi-system/RaijMobi-Ride-Service) |
-| User Service      | [RaijMobi-User-Service](https://github.com/raijmobi-system/RaijMobi-User-Service) |
-| Chat Service      | [RaijMobi-Chat-Service](https://github.com/raijmobi-system/RaijMobi-Chat-Service) |
-| Notification Service | [RaijMobi-Notifications-Service](https://github.com/raijmobi-system/RaijMobi-Notifications-Service) |
-| Ollama Service    | [RaijMobi-Ollama](https://github.com/raijmobi-system/RaijMobi-Ollama) |
-| Observabilidade (Grafana) | [Raijimobi-observabilidade-grafana](https://github.com/raijmobi-system/Raijimobi-observabilidade-grafana) |
-
----
-
-### 3. Detalhes de Tecnologias (Geral)
-
-- **Front-end**: Next.js.
-- **API Gateway**: Kong (com plugins de autenticação JWT, rate limiting, logging, CORS).
-- **Comunicação**: REST e WebSocket.
-- **Autenticação**: JWT (JSON Web Tokens) emitido pelo **User Service** + Google Auth.
-- **Observabilidade**: Grafana + Prometheus + Loki.
-- **Mensageria**: Kafka (comunicação assíncrona).
-- **Banco de Dados**: PostgreSQL (cada serviço com seu próprio banco/schema).
-
----
-
-### 4. Pré-requisitos para Deploy
-
-Antes de iniciar o deploy de qualquer microsserviço, certifique-se de que o ambiente possui:
-
-- **Docker** (versão 20.10+) e **Docker Compose** (versão 2.0+) instalados.
-- **Git** para clonar os repositórios.
-- Portas disponíveis no host (mapeamento padronizado):
-  - `8000-8004` para os microsserviços (ex: Ride em `8004`, User em `8001`, etc.)
-  - `5432` para PostgreSQL (ou outras portas, se configurado)
-  - `9092` para Kafka
-  - `8001` para Kong Admin API, `8000` para Kong Proxy
-  - `3000` para o Frontend Next.js
-  - `3001` para Grafana
-  - `11434` para Ollama
-
----
-
-### 5. Passo a Passo para Deploy (Build por Microsserviço)
-
-O deploy é realizado **entrando em cada diretório do microsserviço** e executando o build da imagem Docker, seguido pela inicialização dos containers.
-
-#### 5.1. Criar a Rede Compartilhada (Obrigatório)
-
-Todos os microsserviços devem estar na mesma rede Docker para se comunicarem. Crie-a manualmente antes de qualquer deploy:
-
-```bash
-docker network create raijmobi-network
-```
-
-#### 5.2. Deploy da Infraestrutura Base (PostgreSQL, Kafka, Redis)
-
-Alguns serviços (como o **Ride Service** e **User Service**) possuem dependências de infraestrutura (banco de dados, message broker). Essas dependências estão definidas no `docker-compose.yml` de cada serviço.
-
-**Exemplo – Deploy do Ride Service (inclui Postgres e Kafka):**
-
-```bash
-# 1. Clone o repositório
-git clone https://github.com/raijmobi-system/RaijMobi-Ride-Service.git
-cd RaijMobi-Ride-Service
-
-# 2. Configure as variáveis de ambiente (crie um arquivo .env)
-nano .env
-# Edite o .env com as credenciais desejadas (STRIPE_SECRET_KEY, DB_PASSWORD, etc.)
-
-# 3. Build e inicie todos os containers definidos no docker-compose.yml
-docker-compose up --build -d
-```
-
-
-#### 5.3. Deploy dos Demais Microsserviços
-
-Repita o processo para cada serviço, na ordem recomendada:
-
-1. **User Service** (gerencia autenticação e perfis):
-   ```bash
-   git clone https://github.com/raijmobi-system/RaijMobi-User-Service.git
-   cd RaijMobi-User-Service
-   nano .env
-   docker-compose up --build -d
-   ```
-
-2. **Ollama Service** (IA generativa – dependência do Ride):
-   ```bash
-   git clone https://github.com/raijmobi-system/RaijMobi-Ollama.git
-   cd RaijMobi-Ollama
-   docker build -t raijmobi-ollama .
-   docker run -d --name ollama-service --network raijmobi-network -p 11434:11434 raijmobi-ollama
-   ```
-   *(Se o Ollama possuir docker-compose, use-o; caso contrário, faça o build e run manual)*
-
-3. **Chat Service** (WebSocket e histórico):
-   ```bash
-   git clone https://github.com/raijmobi-system/RaijMobi-Chat-Service.git
-   cd RaijMobi-Chat-Service
-   docker-compose up --build -d
-   ```
-
-4. **Notification Service**:
-   ```bash
-   git clone https://github.com/raijmobi-system/RaijMobi-Notifications-Service.git
-   cd RaijMobi-Notifications-Service
-   docker-compose up --build -d
-   ```
-
-5. **Kong API Gateway** (deve ser o último, pois depende dos serviços estarem rodando para configurar as rotas):
-   ```bash
-   git clone https://github.com/raijmobi-system/RaijMobi-Kong-Api-Gateway.git
-   cd RaijMobi-Kong-Api-Gateway
-   docker-compose up --build -d
-   ```
-
-6. **Frontend (Next.js)**:
-   ```bash
-   git clone https://github.com/raijmobi-system/RAIJMOBI-FRONT.git
-   cd RAIJMOBI-FRONT
-   docker build -t raijmobi-frontend .
-   docker run -d --name frontend-app --network raijmobi-network -p 3000:3000 raijmobi-frontend
-   ```
-
-
-
----
 # Relatório de Processo de Software 
 
 
@@ -1478,8 +1418,6 @@ O RaijMobi oferece uma plataforma que permite:
 ---
 
 
-
-
 # Documento de Justificativa da Arquitetura e Uso do Modelo C4
 
 ## 1. Introdução
@@ -1559,63 +1497,50 @@ O diagrama de containers detalha os principais executáveis/processos que compõ
 
 ```mermaid
 C4Container
-  title Diagrama de Containers - Sistema RaijMobi
-
-  Person(usuario, "Usuário", "Passageiro ou Motorista")
-  Person(admin, "Administrador", "Gerencia o sistema e visualiza auditoria")
-
-  System_Boundary(raijmobi, "Sistema RaijMobi") {
-    Container(frontend, "Frontend", "Next.js", "Interface web responsiva para usuários finais (PWA)")
-    Container(gateway, "API Gateway", "Kong", "Ponto único de entrada: roteamento, autenticação JWT, rate limiting, logging")
-    Container(user_service, "User Service", "Django", "Cadastro, autenticação, perfis, documentos e veículos")
-    Container(ride_service, "Ride Service", "Django", "Ciclo de vida das corridas, cálculo de tarifas, matching")
-    Container(chat_service, "Chat Service", "Django + Channels", "Mensagens em tempo real (WebSocket) e histórico por corrida")
-    Container(notification_service, "Notification Service", "Django", "Envio de notificações push e e-mail")
-    Container(ollama_service, "Ollama Service", "Python (Flask/FastAPI)", "Integração com IA generativa (Llama3) para respostas automáticas")
-    Container(grafana, "Grafana", "Grafana", "Dashboards de monitoramento e alertas")
-    ContainerDb(postgres, "PostgreSQL", "Banco de dados relacional", "Persistência principal (cada serviço com seu próprio esquema)")
-    ContainerDb(redis, "Redis", "Cache", "Sessões, cache de tokens e mensagens temporárias")
-    ContainerDb(kafka, "Kafka", "Message Broker", "Comunicação assíncrona entre serviços (ex: notificações)")
-    Container(prometheus, "Prometheus", "Prometheus", "Coleta de métricas e logs (Loki)")
-  }
-
-  System_Ext(ollama, "Ollama API", "Modelo Llama3 para geração de texto")
-  System_Ext(email, "Serviço de E-mail", "SMTP / SendGrid")
-
-  Rel(usuario, frontend, "Acessa via navegador", "HTTPS")
-  Rel(admin, grafana, "Acessa dashboards", "HTTPS")
-  Rel(admin, gateway, "Gerencia rotas e plugins", "HTTPS (Admin API)")
-
-  Rel(frontend, gateway, "Consome APIs", "HTTPS/REST + WebSocket (chat)")
-  Rel(gateway, user_service, "Roteia /api/v1/users/*", "REST")
-  Rel(gateway, ride_service, "Roteia /api/v1/rides/*", "REST")
-  Rel(gateway, chat_service, "Roteia /api/v1/chat/* e /ws/chat/*", "REST/WebSocket")
-  Rel(gateway, notification_service, "Roteia /api/v1/notifications/*", "REST")
-  Rel(gateway, ollama_service, "Roteia /api/v1/ollama/*", "REST")
-
-  Rel(user_service, postgres, "Persiste dados de usuários e veículos", "JDBC")
-  Rel(ride_service, postgres, "Persiste corridas e histórico", "JDBC")
-  Rel(chat_service, postgres, "Persiste histórico de mensagens", "JDBC")
-  Rel(notification_service, postgres, "Persiste log de notificações", "JDBC")
-  Rel(ollama_service, postgres, "Armazena prompts e respostas (opcional)", "JDBC")
-
-  Rel(user_service, redis, "Armazena tokens revogados e sessões", "Cache")
-  Rel(chat_service, redis, "Gerencia salas e mensagens temporárias", "Cache")
-
-  Rel(ride_service, kafka, "Publica eventos (corrida criada, status alterado, etc.)", "Kafka")
-  Rel(notification_service, kafka, "Consome eventos para disparar notificações", "Kafka")
-  Rel(chat_service, kafka, "Consome eventos para criar salas automaticamente", "Kafka")
-
-  Rel(ollama_service, ollama, "Envia prompts e recebe respostas", "HTTP")
-  Rel(notification_service, email, "Envia e-mails transacionais", "SMTP")
-
-  Rel(user_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(ride_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(chat_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(notification_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(ollama_service, prometheus, "Expõe métricas /metrics", "HTTP")
-  Rel(gateway, prometheus, "Expõe métricas (plugin)", "HTTP")
-  Rel(prometheus, grafana, "Fornece dados para dashboards", "HTTP")
+title Diagrama de Containers - Sistema RaijMobi
+Person(usuario, "Usuário", "Passageiro ou Motorista")
+System_Boundary(raijmobi, "Sistema RaijMobi") {
+Container(frontend, "Frontend", "Next.js", "Interface web responsiva para usuários finais (PWA)")
+Container(gateway, "API Gateway", "Kong", "Ponto único de entrada: roteamento, autenticação JWT, rate limiting, logging")
+Container(user_service, "User Service", "Django", "Cadastro, autenticação, perfis, documentos e veículos")
+Container(ride_service, "Ride Service", "Django", "Ciclo de vida das corridas, cálculo de tarifas, matching")
+Container(chat_service, "Chat Service", "Django + Channels", "Mensagens em tempo real (WebSocket)  e  histórico  por  corrida")
+Container(notification_service, "Notification Service", "Django", "Envio de notificações push e e-mail")
+Container(ollama_service, "Ollama Service", "Python (Flask/FastAPI)", "Integração  com  IA  generativa  (Llama3)  para  respostas  automáticas")
+Container(grafana, "Grafana", "Grafana", "Dashboards de monitoramento e alertas")
+ContainerDb(postgres, "PostgreSQL", "Banco de dados relacional", "Persistência principal (cada serviço com seu próprio esquema)")
+ContainerDb(redis, "Redis", "Cache", "Sessões, cache de tokens e mensagens temporárias")
+ContainerDb(kafka, "Kafka", "Message Broker", "Comunicação assíncrona entre serviços (ex: notificações)")
+Container(prometheus, "Prometheus", "Prometheus", "Coleta de métricas e logs (Loki)")
+}
+System_Ext(ollama, "Ollama API", "Modelo Llama3 para geração de texto")
+System_Ext(email, "Serviço de E-mail", "SMTP / SendGrid")
+Rel(usuario, frontend, "Acessa via navegador", "HTTPS")
+Rel(frontend, gateway, "Consome APIs", "HTTPS/REST + WebSocket (chat)")
+Rel(gateway, user_service, "Roteia /api/v1/users/*", "REST")
+Rel(gateway, ride_service, "Roteia /api/v1/rides/*", "REST")
+Rel(gateway, chat_service, "Roteia /api/v1/chat/* e /ws/chat/*", "REST/WebSocket")
+Rel(gateway, notification_service, "Roteia /api/v1/notifications/*", "REST")
+Rel(gateway, ollama_service, "Roteia /api/v1/ollama/*", "REST")
+Rel(user_service, postgres, "Persiste dados de usuários e veículos", "JDBC")
+Rel(ride_service, postgres, "Persiste corridas e histórico", "JDBC")
+Rel(chat_service, postgres, "Persiste histórico de mensagens", "JDBC")
+Rel(notification_service, postgres, "Persiste log de notificações", "JDBC")
+Rel(ollama_service, postgres, "Armazena prompts e respostas (opcional)", "JDBC")
+Rel(user_service, redis, "Armazena tokens revogados e sessões", "Cache")
+Rel(chat_service, redis, "Gerencia salas e mensagens temporárias", "Cache")
+Rel(ride_service, kafka, "Publica eventos (corrida criada, status alterado, etc.)", "Kafka")
+Rel(notification_service, kafka, "Consome eventos para disparar notificações", "Kafka")
+Rel(chat_service, kafka, "Consome eventos para criar salas automaticamente", "Kafka")
+Rel(ollama_service, ollama, "Envia prompts e recebe respostas", "HTTP")
+Rel(notification_service, email, "Envia e-mails transacionais", "SMTP")
+Rel(user_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(ride_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(chat_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(notification_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(ollama_service, prometheus, "Expõe métricas /metrics", "HTTP")
+Rel(gateway, prometheus, "Expõe métricas (plugin)", "HTTP")
+Rel(prometheus, grafana, "Fornece dados para dashboards", "HTTP")
 ```
 
 **Justificativa**: Este nível é crucial para arquitetos e desenvolvedores, pois mostra como o sistema é decomposto em partes executáveis, quais tecnologias são usadas e como se comunicam. Ele evidencia a separação de responsabilidades e a infraestrutura necessária para implantação. No projeto, o diagrama de containers facilitou a definição dos contratos de API, a configuração do Kong e a estruturação dos docker-compose.
@@ -1636,47 +1561,128 @@ O nível de componentes aprofunda cada container, mostrando seus módulos intern
 
 ```mermaid
 C4Component
-  title Diagrama de Componentes - Ride Service
+  title Diagrama de Componentes - Todos os Microsserviços (Nível 3)
+
+  Container_Boundary(user_service, "User Service") {
+    Component(user_controller, "UserController", "Django REST", "Endpoints para cadastro, autenticação, perfis, documentos e veículos")
+    Component(user_service_logic, "UserService", "Python", "Lógica de negócio: validações, hash de senha, geração de JWT, gerenciamento de documentos e veículos")
+    Component(user_repository, "UserRepository", "Django ORM", "Acesso ao PostgreSQL para usuários, veículos, documentos")
+    Component(auth_service, "AuthService", "Python", "Autenticação via JWT, refresh tokens, revogação")
+    Component(user_event_publisher, "UserEventPublisher", "Kafka Producer", "Publica eventos (usuário criado, documento verificado, veículo adicionado)")
+    Component(redis_cache, "RedisCache", "Cache", "Armazena tokens revogados e sessões")
+  }
 
   Container_Boundary(ride_service, "Ride Service") {
-    Component(controller, "RideController", "Django REST", "Endpoints para criação, atualização, listagem e detalhes de corridas")
-    Component(service, "RideService", "Python", "Lógica de negócio: cálculo de tarifa, matching, validações de status")
-    Component(repository, "RideRepository", "Django ORM", "Acesso ao banco de dados PostgreSQL")
-    Component(event_publisher, "EventPublisher", "Kafka Producer", "Publica eventos (corrida criada, status alterado)")
+    Component(ride_controller, "RideController", "Django REST", "Endpoints para criação, atualização, listagem e detalhes de corridas")
+    Component(ride_service_logic, "RideService", "Python", "Lógica de negócio: cálculo de tarifa, matching, validações de status")
+    Component(ride_repository, "RideRepository", "Django ORM", "Acesso ao PostgreSQL para corridas e histórico")
+    Component(ride_event_publisher, "RideEventPublisher", "Kafka Producer", "Publica eventos (corrida criada, status alterado, motorista atribuído)")
     Component(geo_client, "GeolocationClient", "HTTP Client", "Integração com API de mapas para calcular distância e duração")
   }
 
-  ContainerDb(postgres, "PostgreSQL", "Banco de dados", "Armazena corridas e histórico")
+  Container_Boundary(chat_service, "Chat Service") {
+    Component(chat_controller, "ChatController", "Django REST + Channels", "Endpoints REST para histórico e WebSocket para mensagens em tempo real")
+    Component(chat_service_logic, "ChatService", "Python", "Gerencia salas, persistência de mensagens, notificações de nova mensagem")
+    Component(chat_repository, "ChatRepository", "Django ORM", "Acesso ao PostgreSQL para histórico de mensagens")
+    Component(room_manager, "RoomManager", "Redis/In-Memory", "Gerencia salas ativas e participantes (WebSocket)")
+    Component(websocket_handler, "WebSocketHandler", "Django Channels", "Lida com conexões WebSocket, recebimento/envio de mensagens")
+    Component(chat_event_consumer, "ChatEventConsumer", "Kafka Consumer", "Consome eventos de corrida para criar salas automaticamente")
+  }
+
+  Container_Boundary(notification_service, "Notification Service") {
+    Component(notif_controller, "NotificationController", "Django REST", "Endpoints para consultar notificações e preferências")
+    Component(notif_service_logic, "NotificationService", "Python", "Lógica de envio: formatação, template, decisão de canal")
+    Component(notif_repository, "NotificationRepository", "Django ORM", "Acesso ao PostgreSQL para logs de notificações")
+    Component(email_sender, "EmailSender", "SMTP/SendGrid", "Envia e-mails transacionais")
+    Component(push_sender, "PushSender", "FCM/APNS", "Envia notificações push para dispositivos móveis")
+    Component(notif_event_consumer, "NotificationEventConsumer", "Kafka Consumer", "Consome eventos (corrida, usuário) e dispara notificações")
+  }
+
+  Container_Boundary(ollama_service, "Ollama Service") {
+    Component(ollama_controller, "OllamaController", "Flask/FastAPI REST", "Endpoints para enviar prompts e receber respostas da IA")
+    Component(ollama_service_logic, "OllamaService", "Python", "Prepara prompts, gerencia contexto, valida respostas")
+    Component(prompt_builder, "PromptBuilder", "Python", "Constrói prompts com base no contexto da corrida/usuário")
+    Component(response_parser, "ResponseParser", "Python", "Interpreta a resposta da IA para extrair informações úteis")
+    Component(ollama_http_client, "OllamaHttpClient", "HTTP Client", "Comunicação com a Ollama API (Llama3)")
+    Component(ollama_repository, "OllamaRepository", "Django ORM", "Armazena prompts e respostas (opcional para auditoria)")
+  }
+
+  ContainerDb(postgres, "PostgreSQL", "Banco de dados relacional", "Persistência principal (cada serviço com seu próprio esquema)")
+  ContainerDb(redis, "Redis", "Cache/In-Memory", "Sessões, cache de tokens, salas de chat ativas")
   ContainerDb(kafka, "Kafka", "Message Broker", "Barramento de eventos assíncronos")
 
-  Rel(controller, service, "Chama", "Síncrono")
-  Rel(service, repository, "Persiste e consulta", "ORM")
-  Rel(service, event_publisher, "Publica eventos", "Kafka")
-  Rel(service, geo_client, "Consulta distância e tempo", "HTTP")
-  Rel(repository, postgres, "Leitura/escrita", "JDBC")
-  Rel(event_publisher, kafka, "Envia mensagens", "Kafka")
+  %% Conexões internas de cada serviço
+  Rel(user_controller, user_service_logic, "Chama", "Síncrono")
+  Rel(user_service_logic, user_repository, "Persiste/consulta", "ORM")
+  Rel(user_service_logic, auth_service, "Delega autenticação", "Síncrono")
+  Rel(user_service_logic, user_event_publisher, "Publica eventos", "Kafka")
+  Rel(user_service_logic, redis_cache, "Armazena/revoga tokens", "Cache")
+  Rel(user_repository, postgres, "Leitura/escrita", "JDBC")
+  Rel(user_event_publisher, kafka, "Envia mensagens", "Kafka")
 
-  UpdateRelStyle(controller, service, $offsetX="-20", $offsetY="0")
-  UpdateRelStyle(service, repository, $offsetX="0", $offsetY="-20")
-  UpdateRelStyle(service, event_publisher, $offsetX="30", $offsetY="0")
-  UpdateRelStyle(service, geo_client, $offsetX="0", $offsetY="30")
+  Rel(ride_controller, ride_service_logic, "Chama", "Síncrono")
+  Rel(ride_service_logic, ride_repository, "Persiste/consulta", "ORM")
+  Rel(ride_service_logic, ride_event_publisher, "Publica eventos", "Kafka")
+  Rel(ride_service_logic, geo_client, "Consulta distância/duração", "HTTP")
+  Rel(ride_repository, postgres, "Leitura/escrita", "JDBC")
+  Rel(ride_event_publisher, kafka, "Envia mensagens", "Kafka")
+
+  Rel(chat_controller, chat_service_logic, "Chama", "Síncrono")
+  Rel(chat_service_logic, chat_repository, "Persiste/consulta", "ORM")
+  Rel(chat_service_logic, room_manager, "Gerencia salas", "Redis/In-Memory")
+  Rel(websocket_handler, room_manager, "Atualiza participantes", "Redis/In-Memory")
+  Rel(websocket_handler, chat_service_logic, "Persiste mensagens", "Síncrono")
+  Rel(chat_event_consumer, kafka, "Consome mensagens", "Kafka")
+  Rel(chat_event_consumer, chat_service_logic, "Cria salas automaticamente", "Síncrono")
+  Rel(chat_repository, postgres, "Leitura/escrita", "JDBC")
+
+  Rel(notif_controller, notif_service_logic, "Chama", "Síncrono")
+  Rel(notif_service_logic, notif_repository, "Persiste/consulta", "ORM")
+  Rel(notif_service_logic, email_sender, "Envia e-mail", "SMTP")
+  Rel(notif_service_logic, push_sender, "Envia push", "HTTP")
+  Rel(notif_event_consumer, kafka, "Consome mensagens", "Kafka")
+  Rel(notif_event_consumer, notif_service_logic, "Dispara notificações", "Síncrono")
+  Rel(notif_repository, postgres, "Leitura/escrita", "JDBC")
+
+  Rel(ollama_controller, ollama_service_logic, "Chama", "Síncrono")
+  Rel(ollama_service_logic, prompt_builder, "Obtém prompt", "Síncrono")
+  Rel(ollama_service_logic, ollama_http_client, "Envia requisição", "HTTP")
+  Rel(ollama_http_client, ollama_api, "Chama modelo Llama3", "HTTP")
+  Rel(ollama_service_logic, response_parser, "Processa resposta", "Síncrono")
+  Rel(ollama_service_logic, ollama_repository, "Armazena (opcional)", "ORM")
+  Rel(ollama_repository, postgres, "Leitura/escrita", "JDBC")
+
+  %% Conexões entre serviços (via eventos)
+  Rel(ride_event_publisher, kafka, "Publica eventos de corrida", "Kafka")
+  Rel(chat_event_consumer, kafka, "Consome eventos de corrida", "Kafka")
+  Rel(notif_event_consumer, kafka, "Consome eventos de corrida e usuário", "Kafka")
+  Rel(user_event_publisher, kafka, "Publica eventos de usuário", "Kafka")
+
+  %% Sistemas externos
+  System_Ext(ollama_api, "Ollama API", "Modelo Llama3 para geração de texto")
+  Rel(ollama_http_client, ollama_api, "Envia prompts e recebe respostas", "HTTP")
+
+  %% Estilos (opcionais)
+  UpdateRelStyle(ride_event_publisher, kafka, $offsetX="0", $offsetY="20")
+  UpdateRelStyle(chat_event_consumer, kafka, $offsetX="0", $offsetY="-20")
+  UpdateRelStyle(notif_event_consumer, kafka, $offsetX="0", $offsetY="-40")
 ```
 
 **Justificativa**: Esse nível é fundamental para desenvolvedores que precisam entender o fluxo interno de cada serviço, facilitar a manutenção e o teste unitário. Ele também ajuda a identificar dependências e possíveis pontos de melhoria. No RaijMobi, a modelagem de componentes foi usada para guiar a implementação, garantindo que cada serviço siga o padrão de camadas (Controller-Service-Repository) e que a comunicação assíncrona seja bem definida.
 
----
 
 
 
-# Visões arquiteturais: funcionais e desenvolvimento.
----
+
+# Visões Arquiteturais: Funcionais e Desenvolvimento
+
 
 ## Introdução
-Este documento consolida as visões arquiteturais (funcional e de desenvolvimento) e todos os diagramas de fluxo do sistema **RaijMobi**, uma plataforma de compartilhamento de caronas baseada em microsserviços. O material foi gerado a partir da documentação existente, incluindo descrições de serviços, regras de negócio, diagramas C4 e justificativas arquiteturais.
+Este documento consolida as visões arquiteturais (funcional e de desenvolvimento) e todos os diagramas de fluxo do sistema **RaijMobi**, uma plataforma de compartilhamento de caronas baseada em microsserviços. 
 
 ---
 
-## 1. Visão Funcional (Functional View)
+## 1. Visão Funcional 
 
 ### 1.1. Objetivo
 A visão funcional descreve como o sistema atende aos requisitos de negócio do ponto de vista dos usuários (passageiros, motoristas e administradores), evidenciando os fluxos de trabalho e a colaboração entre microsserviços.
@@ -1765,7 +1771,6 @@ sequenceDiagram
 ### 2.1. Objetivo
 Descreve a organização do código, estrutura de diretórios, padrões de projeto e práticas de build/deploy.
 
-
 ### 2.2. Organização de Camadas (por Serviço)
 - **Apresentação**: Views/ViewSets (REST) e WebSocket consumers.
 - **Negócio**: Lógica de validações, regras de negócio, orquestração.
@@ -1776,23 +1781,94 @@ Descreve a organização do código, estrutura de diretórios, padrões de proje
 | Padrão | Aplicação |
 | :--- | :--- |
 | API Gateway | Kong centraliza autenticação, rate limiting, roteamento |
-| Microsserviços (DDD) | Cada serviço com seu domínio e banco separado |
 | Event-Driven Architecture | Kafka para comunicação assíncrona |
 | Repository Pattern | Abstração do acesso a dados |
-| Observer/Signals | Django signals para auditoria e eventos |
 | Auditoria Transversal | Middleware e mixins para logs imutáveis |
 | Containerização | Docker e Docker Compose |
 
 ### 2.4. Gerenciamento de Dependências e Build
-- Python: `requirements.txt` por serviço.
-- CI/CD: GitHub Actions com testes, build de imagens e deploy automático.
-
-
+- CI: GitHub Actions com testes.
 
 ---
 
-## 3. Diagramas de Fluxo Complementares 
-### 3.1. Fluxo de Dados Geral (Nível Macro)
+## 3. Diagramas de Fluxo Complementares
+
+### 3.1. Jornada Completa do Usuário (Macro)
+```mermaid
+flowchart TD
+    subgraph "Jornada do Usuário"
+        A["Usuário não autenticado"] --> B["Cadastro/Login"]
+        B --> C["Autenticado"]
+        C --> D{"Tipo de Usuário"}
+        D -->|Passageiro| E["Buscar caronas"]
+        E --> F["Solicitar vaga"]
+        F --> G["Aguardar confirmação"]
+        G --> H["Carona confirmada"]
+        H --> I["Participar do chat"]
+        H --> J["Acompanhar viagem"]
+        J --> K["Avaliar motorista"]
+        D -->|Motorista| L["Cadastrar veículo"]
+        L --> M["Oferecer carona"]
+        M --> N["Gerenciar solicitações"]
+        N --> O["Aceitar passageiro"]
+        O --> P["Iniciar viagem"]
+        P --> Q["Finalizar viagem"]
+        Q --> R["Avaliar passageiros"]
+    end
+```
+
+### 3.2. Visão Macro dos Serviços e suas Responsabilidades
+```mermaid
+flowchart LR
+    subgraph "Frontend"
+        FE["Aplicação Next.js"]
+    end
+
+    subgraph "Gateway"
+        K["Kong API Gateway"]
+    end
+
+    subgraph "Core Services"
+        US["User Service\nGestão de Usuários, Autenticação,\nPerfis e Veículos"]
+        RS["Ride Service\nCiclo de Vida das Caronas,\nMatching e Cálculo de Tarifas"]
+        CS["Chat Service\nComunicação em Tempo Real\ne Histórico de Mensagens"]
+        NS["Notification Service\nNotificações Push e E-mail"]
+        OS["Ollama Service\nIntegração com IA para\nRecomendações e Filtros"]
+    end
+
+    subgraph "Infraestrutura"
+        PG[("PostgreSQL")]
+        RD[("Redis")]
+        KF[("Kafka")]
+        PR[("Prometheus")]
+        GF[("Grafana")]
+    end
+
+    FE -->|Todas as Requisições| K
+    K -->|Roteia /api/v1/users| US
+    K -->|Roteia /api/v1/rides| RS
+    K -->|Roteia /api/v1/chat & /ws/chat| CS
+    K -->|Roteia /api/v1/notifications| NS
+    K -->|Roteia /api/v1/ollama| OS
+
+    US -->|Persiste| PG
+    RS -->|Persiste| PG
+    CS -->|Persiste| PG
+    NS -->|Persiste| PG
+    OS -->|Persiste| PG
+
+    US -->|Cache de Tokens| RD
+    CS -->|Cache de Salas| RD
+
+    RS -->|Publica Eventos| KF
+    NS -->|Consome Eventos| KF
+    CS -->|Consome Eventos| KF
+
+    US & RS & CS & NS & OS & K -.->|Expõe Métricas| PR
+    PR -->|Alimenta| GF
+```
+
+### 3.3. Fluxo de Dados Geral (Nível Macro)
 ```mermaid
 flowchart LR
     subgraph "Atores"
@@ -1853,7 +1929,24 @@ flowchart LR
     PR -->|Feed| GF
 ```
 
-### 3.2. Fluxos de Sequência (Cenários)
+### 3.4. Ciclo de Vida de uma Carona
+```mermaid
+stateDiagram-v2
+    [*] --> Criada: Motorista publica
+    Criada --> Aberta: Sistema define como disponível
+    Aberta --> Solicitação_Recebida: Passageiro solicita vaga
+    Solicitação_Recebida --> Em_Avaliação: Motorista analisa
+    Em_Avaliação --> Confirmada: Motorista aceita
+    Em_Avaliação --> Rejeitada: Motorista recusa
+    Confirmada --> Em_Andamento: Horário de saída atingido
+    Em_Andamento --> Finalizada: Motorista finaliza
+    Finalizada --> [*]
+    Confirmada --> Cancelada: Passageiro ou Motorista cancela
+    Rejeitada --> [*]
+    Cancelada --> [*]
+```
+
+### 3.5. Fluxos de Sequência (Cenários)
 
 #### Cadastro e Login
 ```mermaid
@@ -1999,7 +2092,7 @@ sequenceDiagram
     Front->>Usuario: 9. Exibe mensagem
 ```
 
-### 3.3. Fluxos de Atividade (Regras de Negócio)
+### 3.6. Fluxos de Atividade (Regras de Negócio)
 
 #### Cancelamento de Reserva (RN06)
 ```mermaid
@@ -2044,7 +2137,7 @@ flowchart TD
     J --> L["Operação cancelada, sem logs"]
 ```
 
-### 3.4. Fluxo de Colaboração Kafka
+### 3.7. Fluxo de Colaboração Kafka
 ```mermaid
 flowchart LR
     subgraph "Publicadores"
@@ -2093,7 +2186,7 @@ flowchart LR
     T7 -->|consome| AS
 ```
 
-### 3.5. Auditoria de Operações CRUD
+### 3.8. Auditoria de Operações CRUD
 ```mermaid
 flowchart TD
     A["Requisição HTTP"] --> B["Middleware de Auditoria"]
@@ -2106,7 +2199,7 @@ flowchart TD
     H --> I["Registro imutável persistido"]
 ```
 
-### 3.6. Monitoramento de Métricas e Alertas
+### 3.9. Monitoramento de Métricas e Alertas
 ```mermaid
 flowchart LR
     subgraph "Serviços"
@@ -2148,7 +2241,7 @@ flowchart LR
     A -->|notificações| SL
 ```
 
-### 3.7. Integração com IA (Ollama Service)
+### 3.10. Integração com IA (Ollama Service)
 ```mermaid
 sequenceDiagram
     actor Usuario
@@ -2169,7 +2262,7 @@ sequenceDiagram
     Front->>Usuario: 10. Exibe mensagem sugerida
 ```
 
-### 3.8. Notificações (Push e Email)
+### 3.11. Notificações (Push e Email)
 ```mermaid
 flowchart TD
     A["Evento no sistema (ex: ride_accepted)"] --> B["Kafka consome evento"]
@@ -2182,3 +2275,210 @@ flowchart TD
     G --> H["Atualizar tabela de notificações"]
     H --> I["Retornar confirmação"]
 ```
+
+### 3.12. Diagrama de Implantação (Deployment View)
+```mermaid
+flowchart TD
+    subgraph "Host (Máquina Física/VM)"
+        subgraph "Docker Engine"
+            subgraph "Rede Docker: raijmobi-network (bridge)"
+                direction LR
+                FE["Container: Frontend (Next.js)\nPorta host: 3000"]
+                K["Container: Kong API Gateway\nPorta host: 8000 (Proxy)\nPorta host: 8001 (Admin)"]
+                US["Container: User Service\nPorta interna: 8001"]
+                RS["Container: Ride Service\nPorta interna: 8002"]
+                CS["Container: Chat Service\nPorta interna: 8003"]
+                NS["Container: Notification Service\nPorta interna: 8004"]
+                OS["Container: Ollama Service\nPorta interna: 8005"]
+                PG["Container: PostgreSQL\nPorta host: 5432"]
+                RD["Container: Redis\nPorta host: 6379"]
+                KF["Container: Kafka\nPorta host: 9092"]
+                PR["Container: Prometheus\nPorta host: 9090"]
+                GF["Container: Grafana\nPorta host: 3001"]
+            end
+        end
+    end
+
+    subgraph "Externos"
+        OLL["Ollama API (externa)"]
+        EMAIL["Serviço de Email (SMTP)"]
+        USER["Usuário (Navegador)"]
+        ADM["Administrador"]
+    end
+
+    %% Conexões dos atores
+    USER -->|HTTPS: porta 3000| FE
+    ADM -->|HTTPS: porta 3001| GF
+    ADM -->|HTTPS Admin API: porta 8001| K
+
+    %% Frontend → Kong
+    FE -->|Requisições API + WebSocket| K
+
+    %% Kong → microsserviços (via nomes de container)
+    K -->|Roteia /api/v1/users| US
+    K -->|Roteia /api/v1/rides| RS
+    K -->|Roteia /api/v1/chat e /ws/chat| CS
+    K -->|Roteia /api/v1/notifications| NS
+    K -->|Roteia /api/v1/ollama| OS
+
+    %% Microsserviços → bancos/infra (via nomes de container)
+    US -->|Persiste| PG
+    RS -->|Persiste| PG
+    CS -->|Persiste| PG
+    NS -->|Persiste| PG
+    OS -->|Persiste| PG
+
+    US -->|Cache tokens| RD
+    CS -->|Cache salas| RD
+
+    RS -->|Publica eventos| KF
+    NS -->|Consome eventos| KF
+    CS -->|Consome eventos| KF
+
+    %% Serviços externos
+    OS -->|HTTP| OLL
+    NS -->|SMTP| EMAIL
+
+    %% Métricas (linhas tracejadas)
+    US -.->|/metrics| PR
+    RS -.->|/metrics| PR
+    CS -.->|/metrics| PR
+    NS -.->|/metrics| PR
+    OS -.->|/metrics| PR
+    K -.->|/metrics| PR
+    PR -->|Feed| GF
+   ```
+   
+## Manual de Ambiente 
+
+### 1. Propósito do Sistema
+
+A **RaijMobi** é uma plataforma completa de mobilidade urbana que conecta passageiros e motoristas, permitindo a solicitação de corridas, acompanhamento em tempo real, comunicação via chat, notificações push e monitoramento da saúde de todo o ecossistema. A arquitetura é baseada em **microsserviços** orquestrados por um **API Gateway** (Kong), garantindo escalabilidade, segurança e observabilidade.
+
+### 2. Repositórios do Projeto
+
+Cada microsserviço possui seu próprio repositório e deve ser clonado e buildado individualmente:
+
+| Serviço/Componente | Repositório |
+|-------------------|-------------|
+| Front-end (Next.js) | [RAIJMOBI-FRONT](https://github.com/raijmobi-system/RAIJMOBI-FRONT) |
+| API Gateway (Kong) | [RaijMobi-Kong-Api-Gateway](https://github.com/raijmobi-system/RaijMobi-Kong-Api-Gateway) |
+| Ride Service      | [RaijMobi-Ride-Service](https://github.com/raijmobi-system/RaijMobi-Ride-Service) |
+| User Service      | [RaijMobi-User-Service](https://github.com/raijmobi-system/RaijMobi-User-Service) |
+| Chat Service      | [RaijMobi-Chat-Service](https://github.com/raijmobi-system/RaijMobi-Chat-Service) |
+| Notification Service | [RaijMobi-Notifications-Service](https://github.com/raijmobi-system/RaijMobi-Notifications-Service) |
+| Ollama Service    | [RaijMobi-Ollama](https://github.com/raijmobi-system/RaijMobi-Ollama) |
+| Observabilidade (Grafana) | [Raijimobi-observabilidade-grafana](https://github.com/raijmobi-system/Raijimobi-observabilidade-grafana) |
+
+---
+
+### 3. Detalhes de Tecnologias (Geral)
+
+- **Front-end**: Next.js.
+- **API Gateway**: Kong (com plugins de autenticação JWT, rate limiting, logging, CORS).
+- **Comunicação**: REST e WebSocket.
+- **Autenticação**: JWT (JSON Web Tokens) emitido pelo **User Service** + Google Auth.
+- **Observabilidade**: Grafana + Prometheus + Loki.
+- **Mensageria**: Kafka (comunicação assíncrona).
+- **Banco de Dados**: PostgreSQL (cada serviço com seu próprio banco/schema).
+
+---
+
+### 4. Pré-requisitos para Deploy
+
+Antes de iniciar o deploy de qualquer microsserviço, certifique-se de que o ambiente possui:
+
+- **Docker** (versão 20.10+) e **Docker Compose** (versão 2.0+) instalados.
+- **Git** para clonar os repositórios.
+- Portas disponíveis no host (mapeamento padronizado):
+  - `8000-8004` para os microsserviços (ex: Ride em `8004`, User em `8001`, etc.)
+  - `5432` para PostgreSQL (ou outras portas, se configurado)
+  - `9092` para Kafka
+  - `8001` para Kong Admin API, `8000` para Kong Proxy
+  - `3000` para o Frontend Next.js
+  - `3001` para Grafana
+  - `11434` para Ollama
+
+---
+
+### 5. Passo a Passo para Deploy (Build por Microsserviço)
+
+O deploy é realizado **entrando em cada diretório do microsserviço** e executando o build da imagem Docker, seguido pela inicialização dos containers.
+
+#### 5.1. Criar a Rede Compartilhada (Obrigatório)
+
+Todos os microsserviços devem estar na mesma rede Docker para se comunicarem. Crie-a manualmente antes de qualquer deploy:
+
+```bash
+docker network create raijmobi-network
+```
+
+#### 5.2. Deploy da Infraestrutura Base (PostgreSQL, Kafka, Redis)
+
+Alguns serviços (como o **Ride Service** e **User Service**) possuem dependências de infraestrutura (banco de dados, message broker). Essas dependências estão definidas no `docker-compose.yml` de cada serviço.
+
+**Exemplo – Deploy do Ride Service (inclui Postgres e Kafka):**
+
+```bash
+# 1. Clone o repositório
+git clone https://github.com/raijmobi-system/RaijMobi-Ride-Service.git
+cd RaijMobi-Ride-Service
+
+# 2. Configure as variáveis de ambiente (crie um arquivo .env)
+nano .env
+# Edite o .env com as credenciais desejadas (STRIPE_SECRET_KEY, DB_PASSWORD, etc.)
+
+# 3. Build e inicie todos os containers definidos no docker-compose.yml
+docker-compose up --build -d
+```
+
+
+#### 5.3. Deploy dos Demais Microsserviços
+
+Repita o processo para cada serviço, na ordem recomendada:
+
+1. **User Service** (gerencia autenticação e perfis):
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-User-Service.git
+   cd RaijMobi-User-Service
+   nano .env
+   docker-compose up --build -d
+   ```
+
+2. **Ollama Service** (IA generativa – dependência do Ride):
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-Ollama.git
+   cd RaijMobi-Ollama
+   docker build -t raijmobi-ollama .
+   docker run -d --name ollama-service --network raijmobi-network -p 11434:11434 raijmobi-ollama
+   ```
+   *(Se o Ollama possuir docker-compose, use-o; caso contrário, faça o build e run manual)*
+
+3. **Chat Service** (WebSocket e histórico):
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-Chat-Service.git
+   cd RaijMobi-Chat-Service
+   docker-compose up --build -d
+   ```
+
+4. **Notification Service**:
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-Notifications-Service.git
+   cd RaijMobi-Notifications-Service
+   docker-compose up --build -d
+   ```
+
+5. **Kong API Gateway** (deve ser o último, pois depende dos serviços estarem rodando para configurar as rotas):
+   ```bash
+   git clone https://github.com/raijmobi-system/RaijMobi-Kong-Api-Gateway.git
+   cd RaijMobi-Kong-Api-Gateway
+   docker-compose up --build -d
+   ```
+
+6. **Frontend (Next.js)**:
+   ```bash
+   git clone https://github.com/raijmobi-system/RAIJMOBI-FRONT.git
+   cd RAIJMOBI-FRONT
+   docker build -t raijmobi-frontend .
+   docker run -d --name frontend-app --network raijmobi-network -p 3000:3000 raijmobi-frontend
+   ```
